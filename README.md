@@ -68,6 +68,8 @@ Need production **ZUGFeRD 2.3.2 PDF/A-3b synthesis**, **automated buyer self-ser
   - [Local In-Browser XRechnung `.xml` Visual Reader (DE)](https://fakturakit.com/xrechnung-xml-oeffnen-reader/?ref=github)
   - [GoBD `Stornorechnung` (`381 + 380`) vs. In-Place Invoice Editing](https://fakturakit.com/zenvoice-alternative-germany/?ref=github)
 
+
+- **Updates & Release Notes:** [@FakturaKit on X](https://x.com/FakturaKit)
 ## License
 
 MIT
