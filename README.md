@@ -2,10 +2,10 @@
 
 Zero-dependency JavaScript/Node.js/Edge validator CLI (`validate-erechnung.mjs`) and **0-error official `veraPDF` + federal `KoSIT 1.6.3` verified reference files** for Germany's **January 1, 2027 *Wachstumschancengesetz* mandatory B2B structured e-invoice deadline**.
 
-- **Live 15ms Browser Validator & EU VIES GoBD Sandbox (EN):** https://fakturakit.pages.dev/?ref=github
-- **Kostenloser 15ms E-Rechnung Validator & GoBD-Sandbox (DE):** https://fakturakit.pages.dev/?ref=github&lang=de
-- **Zero-OAuth Stripe `invoice.paid` Webhook Console (`/dashboard/`):** https://fakturakit.pages.dev/dashboard/?ref=github
-- **100% Air-Gapped Offline Desktop Studio (2.7 MB Windows `.exe` / macOS / Docker):** https://fakturakit.pages.dev/api/download/offline-desktop?ref=github
+- **Live 15ms Browser Validator & EU VIES GoBD Sandbox (EN):** https://fakturakit.com/?ref=github
+- **Kostenloser 15ms E-Rechnung Validator & GoBD-Sandbox (DE):** https://fakturakit.com/?ref=github&lang=de
+- **Zero-OAuth Stripe `invoice.paid` Webhook Console (`/dashboard/`):** https://fakturakit.com/dashboard/?ref=github
+- **100% Air-Gapped Offline Desktop Studio (2.7 MB Windows `.exe` / macOS / Docker):** https://fakturakit.com/api/download/offline-desktop?ref=github
 
 ---
 
@@ -61,12 +61,12 @@ Every sample file in this repository passed **both** official German validation 
 
 Need production **ZUGFeRD 2.3.2 PDF/A-3b synthesis**, **automated buyer self-serve EU VIES + GoBD `381+380` amendment portals**, and **UTF-8 BOM DATEV `Buchungsstapel` CSV exports**?
 
-- **Cloud SaaS (60-second Zero-OAuth Stripe `invoice.paid` Webhook):** [Open Cloud Merchant Console →](https://fakturakit.pages.dev/dashboard/?ref=github)
-- **Offline Desktop Studio (100% Air-Gapped `127.0.0.1` · Visual XRechnung XML Reader & CSV Batch Converter):** [Download 2.7 MB `.zip` →](https://fakturakit.pages.dev/api/download/offline-desktop?ref=github)
+- **Cloud SaaS (60-second Zero-OAuth Stripe `invoice.paid` Webhook):** [Open Cloud Merchant Console →](https://fakturakit.com/dashboard/?ref=github)
+- **Offline Desktop Studio (100% Air-Gapped `127.0.0.1` · Visual XRechnung XML Reader & CSV Batch Converter):** [Download 2.7 MB `.zip` →](https://fakturakit.com/api/download/offline-desktop?ref=github)
 - **Focused Guides & Live Tools:**
-  - [German `Leitweg-ID` Modulo 97-10 Checksum Calculator](https://fakturakit.pages.dev/stripe-xrechnung-leitweg-id/?ref=github)
-  - [Local In-Browser XRechnung `.xml` Visual Reader (DE)](https://fakturakit.pages.dev/xrechnung-xml-oeffnen-reader/?ref=github)
-  - [GoBD `Stornorechnung` (`381 + 380`) vs. In-Place Invoice Editing](https://fakturakit.pages.dev/zenvoice-alternative-germany/?ref=github)
+  - [German `Leitweg-ID` Modulo 97-10 Checksum Calculator](https://fakturakit.com/stripe-xrechnung-leitweg-id/?ref=github)
+  - [Local In-Browser XRechnung `.xml` Visual Reader (DE)](https://fakturakit.com/xrechnung-xml-oeffnen-reader/?ref=github)
+  - [GoBD `Stornorechnung` (`381 + 380`) vs. In-Place Invoice Editing](https://fakturakit.com/zenvoice-alternative-germany/?ref=github)
 
 ## License
 
