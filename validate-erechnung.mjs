@@ -5,7 +5,7 @@
  * in ~1-15ms using Web-Standard DecompressionStream (Node.js 20+, Deno, Bun, Cloudflare Workers, Browsers).
  *
  * Live Web Validator, EU VIES + GoBD 381/380 Sandbox & Stripe Webhook Automation:
- * https://fakturakit.pages.dev/?ref=github_cli
+ * https://fakturakit.com/?ref=github_cli
  */
 
 function round2(num) {
@@ -355,7 +355,7 @@ if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('validate-erec
   const target = process.argv[2];
   if (!target) {
     console.log('Usage: node validate-erechnung.mjs <invoice.pdf | invoice.xml>');
-    console.log('Live Web Validator & Stripe Automation: https://fakturakit.pages.dev/?ref=github_cli');
+    console.log('Live Web Validator & Stripe Automation: https://fakturakit.com/?ref=github_cli');
     process.exit(1);
   }
   const t0 = performance.now();
@@ -367,6 +367,6 @@ if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('validate-erec
   for (const c of report.checks) {
     console.log(`  [${c.ok ? 'OK' : 'FAIL'}] ${c.code.padEnd(13)} ${c.label} -> ${c.detail}`);
   }
-  console.log('\nAutomate Stripe ZUGFeRD 2.3 PDF/A-3b & GoBD 381+380 Credit Notes: https://fakturakit.pages.dev/?ref=github_cli\n');
+  console.log('\nAutomate Stripe ZUGFeRD 2.3 PDF/A-3b & GoBD 381+380 Credit Notes: https://fakturakit.com/?ref=github_cli\n');
   process.exit(report.valid ? 0 : 2);
 }
