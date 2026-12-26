@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
  * FakturaKit Open Zero-Dependency German E-Rechnung Validator CLI & ESM Library
- * Checks ISO 19005-3 PDF/A-3b (/OutputIntent, /AF, XMP fx:* schema, /ID) and CEN EN 16931 / KoSIT XRechnung 3.0.2 rules
- * in ~1-15ms using Web-Standard DecompressionStream (Node.js 20+, Deno, Bun, Cloudflare Workers, Browsers).
+ * Checks ISO 19005-3 PDF/A-3b (/OutputIntent, /AF, XMP fx:* schema, /ID) and CEN EN 16931 / KoSIT XRechnung 3.0.2
+ * across BOTH UN/CEFACT CII D16B and OASIS UBL 2.1 (Invoice & CreditNote) syntaxes — including DATEV/SAP TypeCode 381
+ * double-minus detection (GOBD-381-SIGN) and non-EN16931 MINIMUM/BASIC WL rejection — in ~1-15ms using Web-Standard
+ * DecompressionStream (Node.js 20+, Deno, Bun, Cloudflare Workers, Browsers).
  *
  * Live Web Validator, EU VIES + GoBD 381/380 Sandbox & Stripe Webhook Automation:
  * https://fakturakit.com/?ref=github_cli
@@ -12,9 +14,13 @@ function round2(num) {
   return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
 }
 
+function stripCdata(val) {
+  return String(val || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').trim();
+}
+
 function matchTag(xml, tagRegex) {
   const m = tagRegex.exec(xml);
-  return m ? m[1].trim() : '';
+  return m ? stripCdata(m[1]) : '';
 }
 
 function matchAllBlocks(xml, blockName) {
@@ -25,31 +31,299 @@ function matchAllBlocks(xml, blockName) {
   return out;
 }
 
-export function validateCiiXmlRules(xml) {
+function matchNsTag(xml, localName) {
+  const re = new RegExp(`<(?:[A-Za-z0-9_-]+:)?${localName}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[A-Za-z0-9_-]+:)?${localName}>`);
+  const m = re.exec(xml);
+  return m ? stripCdata(m[1]) : '';
+}
+
+function matchAllNsBlocks(xml, localName) {
+  const re = new RegExp(`<(?:[A-Za-z0-9_-]+:)?${localName}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[A-Za-z0-9_-]+:)?${localName}>`, 'g');
+  const out = [];
+  let m;
+  while ((m = re.exec(xml)) !== null) out.push(m[1]);
+  return out;
+}
+
+function isMinimumOrBasicWlProfile(guidelineId) {
+  return /(?::minimum\b|:basicwl\b|basic-wl\b|\bminimum\b|\bbasic\s*wl\b)/i.test(String(guidelineId || ''));
+}
+
+function buildProfileCheck(guidelineId) {
+  const isEn16931 = String(guidelineId || '').toLowerCase().includes('en16931');
+  const isMinOrBasicWl = isMinimumOrBasicWlProfile(guidelineId);
+  if (isMinOrBasicWl) {
+    return {
+      code: 'BR-01',
+      layer: 'EN 16931',
+      ok: false,
+      label: 'EN 16931 Compliance Profile (BT-24 — Rejects MINIMUM / BASIC WL)',
+      detail: `NON-COMPLIANT PROFILE ("${guidelineId}"): MINIMUM / BASIC WL profiles omit mandatory line items (BG-25) and full VAT breakdowns, and are rejected by German B2B EN 16931 / DATEV / XRechnung intakes. Upgrade to EN 16931 (COMFORT) or XRechnung 3.0.`,
+    };
+  }
+  return {
+    code: 'BR-01',
+    layer: 'EN 16931',
+    ok: isEn16931,
+    label: 'Specification Identifier (BT-24)',
+    detail: guidelineId || 'Missing BT-24 Guideline / Customization ID',
+  };
+}
+
+export function detectXmlSyntax(xml) {
+  const s = String(xml || '');
+  if (/<(?:[A-Za-z0-9_-]+:)?CrossIndustryInvoice\b/.test(s)) return 'CII';
+  const hasUblHint =
+    s.includes('urn:oasis:names:specification:ubl:schema:xsd:') ||
+    /<(?:[A-Za-z0-9_-]+:)?CustomizationID\b/.test(s) ||
+    /<(?:[A-Za-z0-9_-]+:)?AccountingSupplierParty\b/.test(s);
+  if (hasUblHint && /<(?:[A-Za-z0-9_-]+:)?CreditNote\b/.test(s)) return 'UBL_CREDIT_NOTE';
+  if (hasUblHint && /<(?:[A-Za-z0-9_-]+:)?Invoice\b/.test(s)) return 'UBL_INVOICE';
+  return '';
+}
+
+export function validateUblXmlRules(xml, rootKind = 'UBL_INVOICE') {
   const checks = [];
-  const isCii = xml.includes('CrossIndustryInvoice');
+  const isCreditNote = rootKind === 'UBL_CREDIT_NOTE';
+  checks.push({
+    code: 'XML-ROOT',
+    layer: 'EN 16931',
+    ok: true,
+    label: `OASIS UBL 2.1 ${isCreditNote ? 'CreditNote' : 'Invoice'} Root Schema`,
+    detail: `Valid OASIS UBL 2.1 ${isCreditNote ? 'CreditNote' : 'Invoice'} root element`,
+  });
+
+  // Extract top-level header slice before first composite <cac:...> party/reference block so <cbc:ID> is strictly BT-1
+  const firstCompositeIdx = xml.search(
+    /<(?:[A-Za-z0-9_-]+:)?(?:BillingReference|OrderReference|DespatchDocumentReference|ReceiptDocumentReference|OriginatorDocumentReference|ContractDocumentReference|AdditionalDocumentReference|ProjectReference|Signature|AccountingSupplierParty)\b/
+  );
+  const topHeader = firstCompositeIdx > 0 ? xml.slice(0, firstCompositeIdx) : xml;
+
+  const guidelineId = matchNsTag(topHeader, 'CustomizationID') || matchNsTag(xml, 'CustomizationID');
+  const isXRechnung = guidelineId.toLowerCase().includes('xrechnung');
+  const isEn16931 = guidelineId.toLowerCase().includes('en16931');
+  checks.push(buildProfileCheck(guidelineId));
+
+  const invoiceNumber = matchNsTag(topHeader, 'ID');
+  const issueDate = matchNsTag(topHeader, 'IssueDate');
+  const rawTypeCode = isCreditNote
+    ? matchNsTag(topHeader, 'CreditNoteTypeCode') || '381'
+    : matchNsTag(topHeader, 'InvoiceTypeCode') || '380';
+  const typeCode = isCreditNote && rawTypeCode === '380' ? '381' : rawTypeCode;
+
+  checks.push({
+    code: 'BR-02/03/04',
+    layer: 'EN 16931',
+    ok: Boolean(invoiceNumber && typeCode && /^\d{4}-\d{2}-\d{2}$/.test(issueDate)),
+    label: 'Core Document Header (BT-1 Number, BT-2 ISO Date, BT-3 TypeCode)',
+    detail: `ID=${invoiceNumber || '?'}, Type=${typeCode || '?'}, Date=${issueDate || '?'}`,
+  });
+
+  const buyerReference = matchNsTag(topHeader, 'BuyerReference') || matchNsTag(xml, 'BuyerReference');
+  const supplierBlock = matchNsTag(xml, 'AccountingSupplierParty');
+  const customerBlock = matchNsTag(xml, 'AccountingCustomerParty');
+
+  function extractUblParty(partyWrap) {
+    const party = matchNsTag(partyWrap, 'Party') || partyWrap;
+    const legalName = matchNsTag(matchNsTag(party, 'PartyLegalEntity'), 'RegistrationName');
+    const tradeName = matchNsTag(matchNsTag(party, 'PartyName'), 'Name');
+    const taxSchemes = matchAllNsBlocks(party, 'PartyTaxScheme');
+    let vatId = '';
+    let taxFc = '';
+    for (const ts of taxSchemes) {
+      const compId = matchNsTag(ts, 'CompanyID');
+      const schemeId = matchNsTag(matchNsTag(ts, 'TaxScheme'), 'ID').toUpperCase();
+      if (!compId) continue;
+      if (schemeId === 'VAT' || (!schemeId && /^[A-Z]{2}[A-Z0-9]{2,14}$/.test(compId))) {
+        if (!vatId) vatId = compId;
+      } else if (!taxFc) {
+        taxFc = compId;
+      }
+    }
+    const contact = matchNsTag(party, 'Contact');
+    const hasFullContact = Boolean(
+      contact &&
+        matchNsTag(contact, 'Name') &&
+        matchNsTag(contact, 'Telephone') &&
+        matchNsTag(contact, 'ElectronicMail')
+    );
+    return {
+      name: legalName || tradeName,
+      vatId,
+      taxFc,
+      hasFullContact,
+    };
+  }
+
+  const seller = extractUblParty(supplierBlock);
+  const buyer = extractUblParty(customerBlock);
+
+  checks.push({
+    code: 'BR-CO-26',
+    layer: 'EN 16931',
+    ok: Boolean(seller.name && (seller.vatId || seller.taxFc)),
+    label: 'Seller Identity & Tax Registration (BT-27, BT-31/BT-32)',
+    detail: `${seller.name || 'Missing Seller'} (${seller.vatId || seller.taxFc || 'No VAT/Tax ID'})`,
+  });
+
+  if (isXRechnung) {
+    checks.push({
+      code: 'BR-DE-2/15',
+      layer: 'KoSIT XRechnung 3.0',
+      ok: Boolean(buyerReference) && seller.hasFullContact,
+      label: 'German XRechnung Mandatory Leitweg-ID (BT-10) & Seller Contact (BG-6)',
+      detail: `BT-10=${buyerReference || 'MISSING'}, SellerContact=${seller.hasFullContact ? 'OK' : 'MISSING'}`,
+    });
+  }
+
+  const currency = matchNsTag(topHeader, 'DocumentCurrencyCode') || matchNsTag(xml, 'DocumentCurrencyCode') || 'EUR';
+  const monBlock = matchNsTag(xml, 'LegalMonetaryTotal');
+  const lineTotal = Number(matchNsTag(monBlock, 'LineExtensionAmount'));
+  const taxBasis = Number(matchNsTag(monBlock, 'TaxExclusiveAmount'));
+  const grandTotal = Number(matchNsTag(monBlock, 'TaxInclusiveAmount'));
+  const duePayable = Number(matchNsTag(monBlock, 'PayableAmount'));
+
+  const taxTotalBlocks = matchAllNsBlocks(xml, 'TaxTotal');
+  const primaryTaxBlock = taxTotalBlocks[0] || '';
+  const taxAmtMatch = /<(?:[A-Za-z0-9_-]+:)?TaxAmount(?:\s+[^>]*?currencyID="([^"]+)"[^>]*)?>([^<]+)<\/(?:[A-Za-z0-9_-]+:)?TaxAmount>/.exec(
+    primaryTaxBlock
+  );
+  const taxCurrencyAttr = taxAmtMatch ? taxAmtMatch[1] : '';
+  const taxTotal = taxAmtMatch ? Number(stripCdata(taxAmtMatch[2])) : NaN;
+
+  const lineTag = isCreditNote ? 'CreditNoteLine' : 'InvoiceLine';
+  const lines = matchAllNsBlocks(xml, lineTag);
+  const lineAmounts = lines.map((lb) => Number(matchNsTag(lb, 'LineExtensionAmount') || 0));
+  const linePrices = lines.map((lb) => Number(matchNsTag(matchNsTag(lb, 'Price'), 'PriceAmount') || 0));
+  const sumLines = round2(lineAmounts.reduce((a, b) => a + b, 0));
+
+  const mathOk =
+    lines.length > 0 &&
+    round2(lineTotal) === sumLines &&
+    round2(taxBasis + taxTotal) === round2(grandTotal) &&
+    Boolean(taxCurrencyAttr);
+
+  checks.push({
+    code: 'BR-CO-10..15',
+    layer: 'EN 16931',
+    ok: mathOk,
+    label: 'Monetary Summation & UBL TaxAmount@currencyID Integrity',
+    detail: `Lines(${lines.length})=${sumLines.toFixed(2)}, Basis=${taxBasis.toFixed(2)} + Tax=${taxTotal.toFixed(2)} (${taxCurrencyAttr || 'missing @currencyID'}) = Grand=${grandTotal.toFixed(2)} ${currency}`,
+  });
+
+  const taxSubtotals = matchAllNsBlocks(primaryTaxBlock, 'TaxSubtotal');
+  for (const ts of taxSubtotals) {
+    const tc = matchNsTag(ts, 'TaxCategory');
+    const cat = matchNsTag(tc, 'ID');
+    const rate = Number(matchNsTag(tc, 'Percent') || 0);
+    const exReason = matchNsTag(tc, 'TaxExemptionReason') || matchNsTag(tc, 'TaxExemptionReasonCode');
+    if (cat === 'S' && !(rate > 0)) {
+      checks.push({
+        code: 'BR-S-05',
+        layer: 'EN 16931',
+        ok: false,
+        label: 'Standard-Rated VAT Rate Must Exceed Zero (BR-S-05)',
+        detail: 'Category S requires Percent > 0 (use Category E for § 19 UStG exemption or AE for Reverse Charge)',
+      });
+    }
+    if (cat === 'E') {
+      const eOk = rate === 0 && Boolean(exReason);
+      checks.push({
+        code: 'BR-E-05/10',
+        layer: 'Tax Exemption',
+        ok: eOk,
+        label: 'Tax-Exempt / Kleinunternehmer Category E (0% VAT & BT-120 Reason)',
+        detail: eOk ? `0% Exempt valid (${exReason})` : 'Category E requires 0% rate and BT-120 TaxExemptionReason',
+      });
+    }
+    if (cat === 'AE') {
+      const aeOk = rate === 0 && Boolean(seller.vatId && buyer.vatId && exReason);
+      checks.push({
+        code: 'BR-AE-02..10',
+        layer: 'EU Reverse Charge',
+        ok: aeOk,
+        label: 'Reverse Charge (0% VAT Category AE) Dual-VAT & Exemption Reason',
+        detail: aeOk ? `0% AE valid (Seller=${seller.vatId}, Buyer=${buyer.vatId})` : 'AE requires 0% rate, Seller VAT, Buyer VAT, and BT-120',
+      });
+    }
+  }
+
+  const billingRef = matchNsTag(xml, 'BillingReference');
+  const precedingId = matchNsTag(matchNsTag(billingRef, 'InvoiceDocumentReference'), 'ID');
+  if (typeCode === '381' || isCreditNote) {
+    checks.push({
+      code: 'GOBD-381',
+      layer: 'German GoBD',
+      ok: Boolean(precedingId),
+      label: 'Stornorechnung (381) Preceding Invoice Audit Link (BT-25)',
+      detail: precedingId ? `Cancels Invoice ${precedingId}` : 'Credit note missing original invoice reference (BT-25)',
+    });
+    const hasNegativeOn381 =
+      grandTotal < 0 ||
+      taxBasis < 0 ||
+      lineTotal < 0 ||
+      lineAmounts.some((v) => v < 0) ||
+      linePrices.some((v) => v < 0);
+    checks.push({
+      code: 'GOBD-381-SIGN',
+      layer: 'German GoBD',
+      ok: !hasNegativeOn381,
+      label: 'Credit Note (381) Positive-Sign Convention (DATEV / SAP Double-Minus Guard)',
+      detail: hasNegativeOn381
+        ? 'DOUBLE-MINUS BUG: TypeCode 381 carries credit direction automatically — negative line/total amounts invert into a debit in DATEV & SAP!'
+        : 'Positive amounts verified on TypeCode 381 (DATEV/SAP audit-safe)',
+    });
+  }
+
+  return {
+    checks,
+    summary: {
+      syntax: 'UBL 2.1',
+      invoiceNumber,
+      typeCode,
+      typeLabel: typeCode === '381' || isCreditNote ? 'Stornorechnung / Credit Note (381)' : 'Commercial Invoice (380)',
+      issueDate,
+      profile: isXRechnung ? 'XRechnung 3.0 (UBL 2.1)' : isEn16931 ? 'EN 16931 (UBL 2.1)' : guidelineId,
+      sellerName: seller.name,
+      sellerVat: seller.vatId || seller.taxFc,
+      buyerName: buyer.name,
+      buyerVat: buyer.vatId,
+      buyerReference,
+      precedingId,
+      currency,
+      lineCount: lines.length,
+      taxBasis,
+      taxTotal,
+      grandTotal,
+      duePayable,
+    },
+  };
+}
+
+export function validateCiiXmlRules(xml) {
+  const syntax = detectXmlSyntax(xml);
+  if (syntax === 'UBL_INVOICE' || syntax === 'UBL_CREDIT_NOTE') {
+    return validateUblXmlRules(xml, syntax);
+  }
+
+  const checks = [];
+  const isCii = syntax === 'CII';
 
   checks.push({
     code: 'XML-ROOT',
     layer: 'EN 16931',
     ok: isCii,
-    label: 'UN/CEFACT CrossIndustryInvoice D16B Root Schema',
-    detail: isCii ? 'Valid CII D16B root element' : 'Not a UN/CEFACT CrossIndustryInvoice XML',
+    label: 'EN 16931 Structured XML Root Schema (UN/CEFACT CII D16B or OASIS UBL 2.1)',
+    detail: isCii ? 'Valid UN/CEFACT CII D16B root element' : 'Unrecognized XML root (expected UN/CEFACT CrossIndustryInvoice or OASIS UBL 2.1 Invoice/CreditNote)',
   });
   if (!isCii) return { checks, summary: null };
 
   const guidelineBlock = matchTag(xml, /<ram:GuidelineSpecifiedDocumentContextParameter>([\s\S]*?)<\/ram:GuidelineSpecifiedDocumentContextParameter>/);
   const guidelineId = matchTag(guidelineBlock, /<ram:ID>([^<]+)<\/ram:ID>/);
-  const isXRechnung = guidelineId.includes('xrechnung');
-  const isEn16931 = guidelineId.includes('en16931');
+  const isXRechnung = guidelineId.toLowerCase().includes('xrechnung');
+  const isEn16931 = guidelineId.toLowerCase().includes('en16931');
 
-  checks.push({
-    code: 'BR-01',
-    layer: 'EN 16931',
-    ok: isEn16931,
-    label: 'Specification Identifier (BT-24)',
-    detail: guidelineId || 'Missing BT-24 Guideline ID',
-  });
+  checks.push(buildProfileCheck(guidelineId));
 
   const exchDoc = matchTag(xml, /<rsm:ExchangedDocument>([\s\S]*?)<\/rsm:ExchangedDocument>/);
   const invoiceNumber = matchTag(exchDoc, /<ram:ID>([^<]+)<\/ram:ID>/);
@@ -133,6 +407,25 @@ export function validateCiiXmlRules(xml) {
     const cat = matchTag(tb, /<ram:CategoryCode>([^<]+)<\/ram:CategoryCode>/);
     const rate = Number(matchTag(tb, /<ram:RateApplicablePercent>([^<]+)<\/ram:RateApplicablePercent>/) || 0);
     const exReason = matchTag(tb, /<ram:ExemptionReason>([^<]+)<\/ram:ExemptionReason>/);
+    if (cat === 'S' && !(rate > 0)) {
+      checks.push({
+        code: 'BR-S-05',
+        layer: 'EN 16931',
+        ok: false,
+        label: 'Standard-Rated VAT Rate Must Exceed Zero (BR-S-05)',
+        detail: 'Category S requires RateApplicablePercent > 0 (use Category E for § 19 UStG exemption or AE for Reverse Charge)',
+      });
+    }
+    if (cat === 'E') {
+      const eOk = rate === 0 && Boolean(exReason);
+      checks.push({
+        code: 'BR-E-05/10',
+        layer: 'Tax Exemption',
+        ok: eOk,
+        label: 'Tax-Exempt / Kleinunternehmer Category E (0% VAT & BT-120 Reason)',
+        detail: eOk ? `0% Exempt valid (${exReason})` : 'Category E requires 0% rate and BT-120 ExemptionReason',
+      });
+    }
     if (cat === 'AE') {
       const aeOk = rate === 0 && Boolean(sellerVat && buyerVat && exReason);
       checks.push({
@@ -155,11 +448,27 @@ export function validateCiiXmlRules(xml) {
       label: 'Stornorechnung (381) Preceding Invoice Audit Link (BT-25)',
       detail: precedingId ? `Cancels Invoice ${precedingId}` : 'Credit note missing original invoice reference (BT-25)',
     });
+    const hasNegativeLine = lines.some((lb) => {
+      const lt = Number(matchTag(lb, /<ram:LineTotalAmount>([^<]+)<\/ram:LineTotalAmount>/) || 0);
+      const np = Number(matchTag(matchTag(lb, /<ram:NetPriceProductTradePrice>([\s\S]*?)<\/ram:NetPriceProductTradePrice>/), /<ram:ChargeAmount>([^<]+)<\/ram:ChargeAmount>/) || 0);
+      return lt < 0 || np < 0;
+    });
+    const hasNegativeOn381 = grandTotal < 0 || taxBasis < 0 || lineTotal < 0 || hasNegativeLine;
+    checks.push({
+      code: 'GOBD-381-SIGN',
+      layer: 'German GoBD',
+      ok: !hasNegativeOn381,
+      label: 'Credit Note (381) Positive-Sign Convention (DATEV / SAP Double-Minus Guard)',
+      detail: hasNegativeOn381
+        ? 'DOUBLE-MINUS BUG: TypeCode 381 carries credit direction automatically — negative line/total amounts invert into a debit in DATEV & SAP!'
+        : 'Positive amounts verified on TypeCode 381 (DATEV/SAP audit-safe)',
+    });
   }
 
   return {
     checks,
     summary: {
+      syntax: 'CII D16B',
       invoiceNumber,
       typeCode,
       typeLabel: typeCode === '381' ? 'Stornorechnung / Credit Note (381)' : 'Commercial Invoice (380)',
@@ -219,23 +528,31 @@ function findStreamSubarray(pdfBytes, latin1Str, markerIndex) {
   return pdfBytes.subarray(start, end);
 }
 
-export async function inspectErechnungDocument(bytes, filename = 'document.pdf') {
-  const head = new TextDecoder('ascii', { fatal: false }).decode(bytes.slice(0, 8));
-  const isPdf = head.startsWith('%PDF-') || filename.toLowerCase().endsWith('.pdf');
+export async function inspectEdgeDocument(bytes, filename = 'document.pdf') {
+  const headSample = new TextDecoder('utf-8', { fatal: false }).decode(bytes.slice(0, 256)).trimStart();
+  const looksLikeXml =
+    headSample.startsWith('<?xml') ||
+    /^<(?:[A-Za-z0-9_-]+:)?(?:CrossIndustryInvoice|Invoice|CreditNote)\b/.test(headSample);
+  const isPdf = headSample.startsWith('%PDF-') || (!looksLikeXml && filename.toLowerCase().endsWith('.pdf'));
 
   if (!isPdf) {
     const xmlText = new TextDecoder('utf-8').decode(bytes);
     const xmlReport = validateCiiXmlRules(xmlText);
     return {
-      format: 'Pure XML E-Invoice (XRechnung / CII)',
+      format:
+        xmlReport.summary?.syntax === 'UBL 2.1'
+          ? 'Pure XML E-Invoice (XRechnung / OASIS UBL 2.1)'
+          : 'Pure XML E-Invoice (XRechnung / UN/CEFACT CII)',
       valid: xmlReport.checks.length > 0 && xmlReport.checks.every((c) => c.ok),
       passedCount: xmlReport.checks.filter((c) => c.ok).length,
       failedCount: xmlReport.checks.filter((c) => !c.ok).length,
       checks: xmlReport.checks,
       summary: xmlReport.summary,
+      extractedXml: xmlText,
     };
   }
 
+  // Decode 1:1 byte-indexed Latin1 string for fast PDF dictionary & stream offset scanning
   const latin1 = new TextDecoder('latin1').decode(bytes);
   const checks = [];
 
@@ -266,12 +583,12 @@ export async function inspectErechnungDocument(bytes, filename = 'document.pdf')
     detail: hasAf ? 'Associated file linked on Catalog' : 'Missing /AF entry on PDF Catalog',
   });
 
+  // ISO 19005-3 requires XMP metadata stream to be uncompressed UTF-8
   const xmpStart = latin1.indexOf('<x:xmpmeta');
   const xmpEnd = xmpStart !== -1 ? latin1.indexOf('</x:xmpmeta>', xmpStart) : -1;
-  const xmpText =
-    xmpStart !== -1 && xmpEnd !== -1
-      ? new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(xmpStart, xmpEnd + 12))
-      : '';
+  const xmpText = xmpStart !== -1 && xmpEnd !== -1
+    ? new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(xmpStart, xmpEnd + 12))
+    : '';
 
   const pdfaPart = matchText(xmpText, /<pdfaid:part>([^<]+)<\/pdfaid:part>/) || matchText(xmpText, /pdfaid:part="([^"]+)"/);
   const pdfaConf = matchText(xmpText, /<pdfaid:conformance>([^<]+)<\/pdfaid:conformance>/) || matchText(xmpText, /pdfaid:conformance="([^"]+)"/);
@@ -299,6 +616,7 @@ export async function inspectErechnungDocument(bytes, filename = 'document.pdf')
     detail: fxFileName ? `File=${fxFileName}, Level=${fxLevel || 'EN 16931'}` : 'Missing Factur-X XMP schema',
   });
 
+  // Extract embedded XML (supports both FlateDecode compressed and uncompressed EmbeddedFile streams)
   let extractedXml = '';
   const rawXmlIdx = latin1.indexOf('<rsm:CrossIndustryInvoice');
   if (rawXmlIdx !== -1) {
@@ -346,15 +664,17 @@ export async function inspectErechnungDocument(bytes, filename = 'document.pdf')
     failedCount: allChecks.filter((c) => !c.ok).length,
     checks: allChecks,
     summary: xmlReport.summary,
+    extractedXml,
   };
 }
+export const inspectErechnungDocument = inspectEdgeDocument;
 
 if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('validate-erechnung.mjs')) {
   const { readFileSync } = await import('node:fs');
   const { basename } = await import('node:path');
   const target = process.argv[2];
   if (!target) {
-    console.log('Usage: node validate-erechnung.mjs <invoice.pdf | invoice.xml>');
+    console.log('Usage: node validate-erechnung.mjs <invoice.pdf | xrechnung-cii.xml | xrechnung-ubl.xml>');
     console.log('Live Web Validator & Stripe Automation: https://fakturakit.com/?ref=github_cli');
     process.exit(1);
   }
@@ -362,10 +682,10 @@ if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('validate-erec
   const buf = new Uint8Array(readFileSync(target));
   const report = await inspectErechnungDocument(buf, basename(target));
   const ms = (performance.now() - t0).toFixed(1);
-  console.log(`\n=== FakturaKit E-Rechnung Audit (${basename(target)} · ${ms}ms) ===`);
+  console.log(`\n=== FakturaKit E-Rechnung Audit (${basename(target)} · ${report.format} · ${ms}ms) ===`);
   console.log(`Status: ${report.valid ? 'PASS (EN 16931 Compliant)' : 'REJECTED'} (${report.passedCount} passed, ${report.failedCount} failed)`);
   for (const c of report.checks) {
-    console.log(`  [${c.ok ? 'OK' : 'FAIL'}] ${c.code.padEnd(13)} ${c.label} -> ${c.detail}`);
+    console.log(`  [${c.ok ? 'OK' : 'FAIL'}] ${c.code.padEnd(14)} ${c.label} -> ${c.detail}`);
   }
   console.log('\nAutomate Stripe ZUGFeRD 2.3 PDF/A-3b & GoBD 381+380 Credit Notes: https://fakturakit.com/?ref=github_cli\n');
   process.exit(report.valid ? 0 : 2);

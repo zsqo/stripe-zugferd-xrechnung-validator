@@ -14,6 +14,7 @@ Zero-dependency JavaScript/Node.js/Edge validator CLI (`validate-erechnung.mjs`)
 - **24-Second Walkthroughs (YouTube `@FakturaKit`):**
   - [Plain Stripe PDF vs. ZUGFeRD 2.3 & XRechnung 3.0 (15ms Check)](https://www.youtube.com/watch?v=gMjdHjYl_S4)
   - [Late EU VAT ID on Stripe: GoBD TypeCode 381 Storno + 380 Re-issue](https://www.youtube.com/watch?v=OOB86mIqYCk)
+  - [🇩🇪 XRechnung XML öffnen & ZUGFeRD prüfen — Kostenloser 2,7 MB DSGVO Offline-Reader](https://www.youtube.com/watch?v=RS2PIganC4o)
 
 ---
 
@@ -46,7 +47,7 @@ claude mcp add fakturakit -- npx -y github:zsqo/stripe-zugferd-xrechnung-validat
 
 | Tool | Description |
 | :--- | :--- |
-| `validate_erechnung` | `<15ms` local ISO 19005-3 PDF/A-3b + CEN EN 16931 + German KoSIT BR-DE + 0% Reverse Charge (`AE`) + GoBD `381` validator |
+| `validate_erechnung` | `<15ms` local ISO 19005-3 PDF/A-3b + CEN EN 16931 (**UN/CEFACT CII & OASIS UBL 2.1**) + KoSIT BR-DE + `0% AE` + GoBD `381` positive-sign DATEV guard |
 | `inspect_erechnung` | Extracts structured seller, buyer, USt-IdNr., `BT-10 Leitweg-ID`, `BT-25` reference & totals from raw XRechnung `.xml` or ZUGFeRD `.pdf` |
 | `check_leitweg_id` | Validates German public-sector B2G `BT-10 Leitweg-ID` via `ISO 7064 Modulo 97-10` and computes expected check digits |
 | `verify_eu_vat` | Live 27-state European Commission **VIES** VAT lookup + cross-border `0% Category AE` Reverse Charge eligibility check |
@@ -78,7 +79,7 @@ Ab dem **01.01.2027** endet die allgemeine PDF-Übergangsfrist für B2B-Rechnung
 
 ## Quickstart: Run the Zero-Dependency CLI Validator Locally (Node.js 20+)
 
-No `npm install` or Java runtime required — uses Web-Standard `DecompressionStream('deflate')` to inspect PDF/A-3b binary streams and embedded UN/CEFACT CII D16B XML in ~1–15ms:
+No `npm install` or Java runtime required — uses Web-Standard `DecompressionStream('deflate')` to inspect PDF/A-3b binary streams and both **UN/CEFACT CII D16B** & **OASIS UBL 2.1** (`Invoice` / `CreditNote`) XMLs in ~1–15ms:
 
 ```bash
 git clone https://github.com/zsqo/stripe-zugferd-xrechnung-validator.git
@@ -94,8 +95,9 @@ node validate-erechnung.mjs 02-reverse-charge-0pct-zugferd23.pdf
 node validate-erechnung.mjs 03a-gobd-stornorechnung-381.pdf
 node validate-erechnung.mjs 03b-gobd-reissued-after-vat-edit-380.pdf
 
-# Validate German Public-Sector KoSIT XRechnung 3.0.2 (with BT-10 Leitweg-ID)
+# Validate German Public-Sector KoSIT XRechnung 3.0.2 (UN/CEFACT CII & OASIS UBL 2.1 syntaxes)
 node validate-erechnung.mjs 04-public-sector-xrechnung30.xml
+node validate-erechnung.mjs 05-public-sector-xrechnung30-ubl21.xml
 
 # Start the local JSON-RPC 2.0 stdio MCP Server
 node mcp-server.mjs
@@ -115,7 +117,8 @@ Every sample file in this repository passed **both** official German validation 
 | `02-reverse-charge-0pct-zugferd23.pdf` | ZUGFeRD 2.3.2 (`380`) | Cross-border EU B2B (`0%` Category `AE` Reverse Charge, dual VAT IDs + Art. 196 `BT-120`) |
 | `03a-gobd-stornorechnung-381.pdf` | ZUGFeRD 2.3.2 (`381`) | GoBD Credit Note (*Stornorechnung*) linked to preceding invoice via `BT-25` |
 | `03b-gobd-reissued-after-vat-edit-380.pdf` | ZUGFeRD 2.3.2 (`380`) | Sequential GoBD Re-issue after live EU VIES VAT ID amendment |
-| `04-public-sector-xrechnung30.xml` | KoSIT XRechnung 3.0.2 (`380`) | German public authority / university order with `BT-10` `Leitweg-ID` (`04011000-1234512345-06`) & `BG-6` seller contact |
+| `04-public-sector-xrechnung30.xml` | KoSIT XRechnung 3.0.2 CII (`380`) | German public authority order in **UN/CEFACT CII D16B** syntax with `BT-10` `Leitweg-ID` (`04011000-1234512345-06`) & `BG-6` contact |
+| `05-public-sector-xrechnung30-ubl21.xml` | KoSIT XRechnung 3.0.2 UBL (`380`) | German federal authority order in **OASIS UBL 2.1** syntax (`ubl:Invoice`, Peppol/XRechnung `BT-10` & `BG-6`, KoSIT 1.6.3 verified) |
 
 ---
 
