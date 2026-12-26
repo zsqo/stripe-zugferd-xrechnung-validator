@@ -3,9 +3,26 @@
 Zero-dependency JavaScript/Node.js/Edge validator CLI (`validate-erechnung.mjs`) and **0-error official `veraPDF` + federal `KoSIT 1.6.3` verified reference files** for Germany's **January 1, 2027 *Wachstumschancengesetz* mandatory B2B structured e-invoice deadline**.
 
 - **Live 15ms Browser Validator & EU VIES GoBD Sandbox (EN):** https://fakturakit.com/?ref=github
-- **Kostenloser 15ms E-Rechnung Validator & GoBD-Sandbox (DE):** https://fakturakit.com/?ref=github&lang=de
-- **Zero-OAuth Stripe `invoice.paid` Webhook Console (`/dashboard/`):** https://fakturakit.com/dashboard/?ref=github
-- **100% Air-Gapped Offline Desktop Studio (2.7 MB Windows `.exe` / macOS / Docker):** https://fakturakit.com/api/download/offline-desktop?ref=github
+- **🇩🇪 Kostenloser 15ms E-Rechnung Validator & XRechnung-Reader (DE):** https://fakturakit.com/e-rechnung-validator-kostenlos/?ref=github_de&lang=de
+- **Zero-OAuth Stripe `invoice.paid` Webhook Console (`/dashboard/`, from €19/mo):** https://fakturakit.com/dashboard/?ref=github_dash
+- **100% Air-Gapped Offline Desktop Studio (Free XML/PDF Reader · €89 one-time Batch Pro):**
+  - **Windows Installer (Certum Authenticode-signed `.exe`):** https://fakturakit.com/api/download/offline-desktop?format=exe&ref=github_exe
+  - **Portable Win / macOS / Linux / Docker (`2.7 MB .zip`):** https://fakturakit.com/api/download/offline-desktop?format=zip&ref=github_zip
+  - **SHA-256 Checksums & Certum CA Thumbprint:** https://fakturakit.com/downloads/SHA256SUMS.txt
+- **24-Second Walkthroughs (YouTube `@FakturaKit`):**
+  - [Plain Stripe PDF vs. ZUGFeRD 2.3 & XRechnung 3.0 (15ms Check)](https://www.youtube.com/watch?v=gMjdHjYl_S4)
+  - [Late EU VAT ID on Stripe: GoBD TypeCode 381 Storno + 380 Re-issue](https://www.youtube.com/watch?v=OOB86mIqYCk)
+
+---
+
+## 🇩🇪 Kurzübersicht auf Deutsch (E-Rechnung 2027 · DSGVO-Offline & Stripe)
+
+Ab dem **01.01.2027** endet die allgemeine PDF-Übergangsfrist für B2B-Rechnungssteller (> 800.000 € Vorjahresumsatz; Empfangspflicht gilt bereits seit 01.01.2025 für alle deutschen Unternehmen). Standard-Stripe-PDFs scheitern in **DATEV Unternehmen online**, **Lexware** und **SAP**, da ihnen eingebettetes `factur-x.xml` (`CEN EN 16931`), `/AF`, `sRGB OutputIntent` und Factur-X-XMP fehlen.
+
+- **[XRechnung (.xml) & ZUGFeRD kostenlos offline öffnen (0 Bytes Cloud-Upload)](https://fakturakit.com/xrechnung-xml-oeffnen-reader/?ref=github_de&lang=de)** — Visueller Sichtbeleg-Reader & 10-ms-Prüftool lokal auf `127.0.0.1` (dauerhaft 0 €).
+- **[Offline Desktop Pro (89 € Einmalkauf, kein Abo)](https://fakturakit.com/zugferd-desktop-software-offline/?ref=github_de&lang=de)** — Lokale Excel-/Stripe-CSV-Stapelkonvertierung zu ZUGFeRD 2.3.2 PDF/A-3b + 1-Klick GoBD-SHA-256-ZIP-Archiv (inkl. 2 Arbeitsplätzen & EU-Rechnung via Creem MoR).
+- **[GoBD-Stornorechnung (Typ 381 + 380) bei nachgereichter USt-IdNr.](https://fakturakit.com/gobd-stornorechnung-ust-idnr-korrektur/?ref=github_de&lang=de)** — Prüfungssichere Referenz über `BT-25` + EU-VIES-Echtzeitprüfung statt unzulässiger PDF-Nachbearbeitung (`§ 146 AO`).
+- **[Stripe E-Rechnung Cloud-Automatisierung (ab 19 €/Monat)](https://fakturakit.com/stripe-e-rechnung-deutschland-2027/?ref=github_de&lang=de)** — 60-Sekunden-Setup per `invoice.paid`-Webhook oder rein lesendem `rak_`-Key (*Zero Stripe Write Access*) + DATEV-CSV-Export.
 
 ---
 
@@ -57,19 +74,12 @@ Every sample file in this repository passed **both** official German validation 
 
 ---
 
-## Automating Stripe Billing & Offline DSGVO Workflows
+## Related Guides & Resources
 
-Need production **ZUGFeRD 2.3.2 PDF/A-3b synthesis**, **automated buyer self-serve EU VIES + GoBD `381+380` amendment portals**, and **UTF-8 BOM DATEV `Buchungsstapel` CSV exports**?
+- **LLM / AI Search Context (`llms.txt`):** https://fakturakit.com/llms.txt
+- **Engineering Blog:** https://fakturakit.hashnode.dev/
+- **Updates & Release Notes:** [@FakturaKit on X](https://x.com/FakturaKit) · [@FakturaKit on YouTube](https://www.youtube.com/@FakturaKit)
 
-- **Cloud SaaS (60-second Zero-OAuth Stripe `invoice.paid` Webhook):** [Open Cloud Merchant Console →](https://fakturakit.com/dashboard/?ref=github)
-- **Offline Desktop Studio (100% Air-Gapped `127.0.0.1` · Visual XRechnung XML Reader & CSV Batch Converter):** [Download 2.7 MB `.zip` →](https://fakturakit.com/api/download/offline-desktop?ref=github)
-- **Focused Guides & Live Tools:**
-  - [German `Leitweg-ID` Modulo 97-10 Checksum Calculator](https://fakturakit.com/stripe-xrechnung-leitweg-id/?ref=github)
-  - [Local In-Browser XRechnung `.xml` Visual Reader (DE)](https://fakturakit.com/xrechnung-xml-oeffnen-reader/?ref=github)
-  - [GoBD `Stornorechnung` (`381 + 380`) vs. In-Place Invoice Editing](https://fakturakit.com/zenvoice-alternative-germany/?ref=github)
-
-
-- **Updates & Release Notes:** [@FakturaKit on X](https://x.com/FakturaKit)
 ## License
 
 MIT
