@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.zsqo/fakturakit",
+  "title": "FakturaKit German E-Rechnung (ZUGFeRD & XRechnung)",
+  "description": "German 2027 E-Rechnung (ZUGFeRD 2.3 PDF/A-3b, XRechnung 3.0, VIES, GoBD) validator & generator.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/zsqo/stripe-zugferd-xrechnung-validator",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "fakturakit",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "FAKTURAKIT_LICENSE_KEY",
+          "description": "Optional offline ECDSA P-256 FakturaKit Pro license key (FK27...) for custom PDF/A-3b & GoBD synthesis.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,11 +1,11 @@
-# Stripe ZUGFeRD 2.3.2 (PDF/A-3b) & XRechnung 3.0.2 Validator + Official Test Vectors (Germany Jan 1, 2027 Mandate)
+# Stripe ZUGFeRD 2.3.2 (PDF/A-3b) & XRechnung 3.0.2 Validator, CLI & MCP Server (Germany Jan 1, 2027 Mandate)
 
-Zero-dependency JavaScript/Node.js/Edge validator CLI (`validate-erechnung.mjs`) and **0-error official `veraPDF` + federal `KoSIT 1.6.3` verified reference files** for Germany's **January 1, 2027 *Wachstumschancengesetz* mandatory B2B structured e-invoice deadline**.
+Zero-dependency JavaScript/Node.js/Edge validator CLI (`validate-erechnung.mjs`), **Model Context Protocol (`MCP`) server (`mcp-server.mjs`)** for Claude Code / Cursor / VS Code / Windsurf, and **0-error official `veraPDF` + federal `KoSIT 1.6.3` verified reference files** for Germany's **January 1, 2027 *Wachstumschancengesetz* mandatory B2B structured e-invoice deadline**.
 
 - **Live 15ms Browser Validator & EU VIES GoBD Sandbox (EN):** https://fakturakit.com/?ref=github
 - **🇩🇪 Kostenloser 15ms E-Rechnung Validator & XRechnung-Reader (DE):** https://fakturakit.com/e-rechnung-validator-kostenlos/?ref=github_de&lang=de
 - **Zero-OAuth Stripe `invoice.paid` Webhook Console (`/dashboard/`, from €19/mo):** https://fakturakit.com/dashboard/?ref=github_dash
-- **100% Air-Gapped Offline Desktop Studio (Free XML/PDF Reader · €89 one-time Batch Pro):**
+- **100% Air-Gapped Offline Desktop Studio + CLI + MCP Pro (Free XML/PDF Reader · €89 one-time Perpetual `FK27` Key):**
   - **Windows Installer (Certum Authenticode-signed `.exe`):** https://fakturakit.com/api/download/offline-desktop?format=exe&ref=github_exe
   - **Portable Win / macOS / Linux / Docker (`2.7 MB .zip`):** https://fakturakit.com/api/download/offline-desktop?format=zip&ref=github_zip
   - **SHA-256 Checksums & Certum CA Thumbprint:** https://fakturakit.com/downloads/SHA256SUMS.txt
@@ -15,12 +15,52 @@ Zero-dependency JavaScript/Node.js/Edge validator CLI (`validate-erechnung.mjs`)
 
 ---
 
-## 🇩🇪 Kurzübersicht auf Deutsch (E-Rechnung 2027 · DSGVO-Offline & Stripe)
+## AI Coding Agent Integration (MCP Server for Claude Code, Cursor, VS Code, Windsurf)
+
+LLMs routinely generate flat PDFs without `ISO 19005-3 PDF/A-3b` `/OutputIntents` sRGB ICC profiles, `/AF` attachment dictionaries, or `pdfaExtension:schemas` XMP headers. Connect this MCP server so your AI coding agent can **deterministically validate ZUGFeRD 2.3 / XRechnung 3.0.2 invoices, verify German B2G `Leitweg-ID` check digits, and query live EU VIES VAT status in <15ms**:
+
+### Run Directly via `npx` (Zero Install)
+
+```json
+{
+  "mcpServers": {
+    "fakturakit": {
+      "command": "npx",
+      "args": ["-y", "github:zsqo/stripe-zugferd-xrechnung-validator"]
+    }
+  }
+}
+```
+
+*(Once `fakturakit` is active on npm, you can also use `"args": ["-y", "fakturakit", "mcp"]` with optional `FAKTURAKIT_LICENSE_KEY` to unlock local PDF/A-3b CSV/JSON synthesis & GoBD `381 + 380` Stornorechnung generation directly inside your AI IDE.)*
+
+### Claude Code CLI
+
+```bash
+claude mcp add fakturakit -- npx -y github:zsqo/stripe-zugferd-xrechnung-validator
+```
+
+### MCP Tools Exposed
+
+| Tool | Description |
+| :--- | :--- |
+| `validate_erechnung` | `<15ms` local ISO 19005-3 PDF/A-3b + CEN EN 16931 + German KoSIT BR-DE + 0% Reverse Charge (`AE`) + GoBD `381` validator |
+| `inspect_erechnung` | Extracts structured seller, buyer, USt-IdNr., `BT-10 Leitweg-ID`, `BT-25` reference & totals from raw XRechnung `.xml` or ZUGFeRD `.pdf` |
+| `check_leitweg_id` | Validates German public-sector B2G `BT-10 Leitweg-ID` via `ISO 7064 Modulo 97-10` and computes expected check digits |
+| `verify_eu_vat` | Live 27-state European Commission **VIES** VAT lookup + cross-border `0% Category AE` Reverse Charge eligibility check |
+
+### Browse & Test Online on Glama MCP Directory
+
+You can also inspect the server's tool schemas, check its security/quality score, and test it online using the [Glama MCP Inspector](https://glama.ai/mcp/inspector) on our [Glama MCP Server listing](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator).
+
+---
+
+## 🇩🇪 Kurzübersicht auf Deutsch (E-Rechnung 2027 · DSGVO-Offline, CLI, MCP & Stripe)
 
 Ab dem **01.01.2027** endet die allgemeine PDF-Übergangsfrist für B2B-Rechnungssteller (> 800.000 € Vorjahresumsatz; Empfangspflicht gilt bereits seit 01.01.2025 für alle deutschen Unternehmen). Standard-Stripe-PDFs scheitern in **DATEV Unternehmen online**, **Lexware** und **SAP**, da ihnen eingebettetes `factur-x.xml` (`CEN EN 16931`), `/AF`, `sRGB OutputIntent` und Factur-X-XMP fehlen.
 
-- **[XRechnung (.xml) & ZUGFeRD kostenlos offline öffnen (0 Bytes Cloud-Upload)](https://fakturakit.com/xrechnung-xml-oeffnen-reader/?ref=github_de&lang=de)** — Visueller Sichtbeleg-Reader & 10-ms-Prüftool lokal auf `127.0.0.1` (dauerhaft 0 €).
-- **[Offline Desktop Pro (89 € Einmalkauf, kein Abo)](https://fakturakit.com/zugferd-desktop-software-offline/?ref=github_de&lang=de)** — Lokale Excel-/Stripe-CSV-Stapelkonvertierung zu ZUGFeRD 2.3.2 PDF/A-3b + 1-Klick GoBD-SHA-256-ZIP-Archiv (inkl. 2 Arbeitsplätzen & EU-Rechnung via Creem MoR).
+- **[XRechnung (.xml) & ZUGFeRD kostenlos offline öffnen (0 Bytes Cloud-Upload)](https://fakturakit.com/xrechnung-xml-oeffnen-reader/?ref=github_de&lang=de)** — Visueller Sichtbeleg-Reader & 10-ms-Prüftool lokal auf `127.0.0.1` oder per CLI/MCP (dauerhaft 0 €).
+- **[Offline Desktop + CLI + MCP Pro (89 € Einmalkauf, kein Abo)](https://fakturakit.com/zugferd-desktop-software-offline/?ref=github_de&lang=de)** — Derselbe `FK27`-Lizenzschlüssel schaltet die Desktop-App, die Batch-CLI und den lokalen AI-MCP-Generator frei (inkl. 1-Klick GoBD-SHA-256-ZIP-Archiv, 2 Arbeitsplätzen & EU-Rechnung via Creem MoR).
 - **[GoBD-Stornorechnung (Typ 381 + 380) bei nachgereichter USt-IdNr.](https://fakturakit.com/gobd-stornorechnung-ust-idnr-korrektur/?ref=github_de&lang=de)** — Prüfungssichere Referenz über `BT-25` + EU-VIES-Echtzeitprüfung statt unzulässiger PDF-Nachbearbeitung (`§ 146 AO`).
 - **[Stripe E-Rechnung Cloud-Automatisierung (ab 19 €/Monat)](https://fakturakit.com/stripe-e-rechnung-deutschland-2027/?ref=github_de&lang=de)** — 60-Sekunden-Setup per `invoice.paid`-Webhook oder rein lesendem `rak_`-Key (*Zero Stripe Write Access*) + DATEV-CSV-Export.
 
@@ -54,6 +94,9 @@ node validate-erechnung.mjs 03b-gobd-reissued-after-vat-edit-380.pdf
 
 # Validate German Public-Sector KoSIT XRechnung 3.0.2 (with BT-10 Leitweg-ID)
 node validate-erechnung.mjs 04-public-sector-xrechnung30.xml
+
+# Start the local JSON-RPC 2.0 stdio MCP Server
+node mcp-server.mjs
 ```
 
 ---
@@ -77,8 +120,8 @@ Every sample file in this repository passed **both** official German validation 
 ## Related Guides & Resources
 
 - **LLM / AI Search Context (`llms.txt`):** https://fakturakit.com/llms.txt
-- **Engineering Blog:** https://fakturakit.hashnode.dev/
-- **Updates & Release Notes:** [@FakturaKit on X](https://x.com/FakturaKit) · [@FakturaKit on YouTube](https://www.youtube.com/@FakturaKit)
+- **German E-Rechnung 2027 Technical Guide (Dev.to):** https://dev.to/zsqo/e-rechnung-pflicht-ab-01012027-mit-stripe-zugferd-23-xrechnung-30-gobd-storno-technisch-23l8
+- **Updates & Walkthroughs:** [@FakturaKit on X](https://x.com/FakturaKit) · [@FakturaKit on YouTube](https://www.youtube.com/@FakturaKit)
 
 ## License
 
