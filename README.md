@@ -1,6 +1,6 @@
 # Stripe ZUGFeRD 2.3.2 (PDF/A-3b) & XRechnung 3.0.2 Validator, CLI & MCP Server (Germany Jan 1, 2027 Mandate)
 
-[![zsqo/stripe-zugferd-xrechnung-validator MCP server](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator/badges/score.svg)](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator)
+[![Validate E-Rechnung Fixtures & GitHub Action](https://github.com/zsqo/stripe-zugferd-xrechnung-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/zsqo/stripe-zugferd-xrechnung-validator/actions/workflows/ci.yml) [![zsqo/stripe-zugferd-xrechnung-validator MCP server](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator/badges/score.svg)](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator)
 
 Zero-dependency JavaScript/Node.js/Edge validator CLI (`validate-erechnung.mjs`), **Model Context Protocol (`MCP`) server (`mcp-server.mjs`)** for Claude Code / Cursor / VS Code / Windsurf, and **0-error official `veraPDF` + federal `KoSIT 1.6.3` verified reference files** for Germany's **January 1, 2027 *Wachstumschancengesetz* mandatory B2B structured e-invoice deadline**.
 
@@ -101,6 +101,21 @@ node validate-erechnung.mjs 05-public-sector-xrechnung30-ubl21.xml
 
 # Start the local JSON-RPC 2.0 stdio MCP Server
 node mcp-server.mjs
+```
+
+---
+
+## GitHub Action (Zero-Dependency Node 20 CI/CD)
+
+Validate generated ZUGFeRD 2.3.2 (PDF/A-3b) and XRechnung 3.0.2 (UN/CEFACT CII & OASIS UBL 2.1) invoices on every pull request in **< 50 ms** (zero JVM/Docker cold start, inline PR error annotations + Markdown Step Summary):
+
+```yaml
+- name: Validate German E-Rechnung (ZUGFeRD 2.3 & XRechnung 3.0.2)
+  uses: zsqo/stripe-zugferd-xrechnung-validator@v1
+  with:
+    files: |
+      ./fixtures/*.pdf
+      ./fixtures/*.xml
 ```
 
 ---

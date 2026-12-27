@@ -1,0 +1,26 @@
+name: 'FakturaKit German E-Invoice Validator (ZUGFeRD & XRechnung)'
+author: 'FakturaKit'
+description: 'Zero-dependency <15ms CI validator for German ZUGFeRD 2.3 (PDF/A-3b) & XRechnung 3.0.2 (CII & OASIS UBL 2.1) e-invoices.'
+branding:
+  icon: 'check-circle'
+  color: 'blue'
+inputs:
+  files:
+    description: 'Newline- or space-separated paths, directories, or *.pdf / *.xml patterns of e-invoices to validate.'
+    required: true
+  fail-on-error:
+    description: 'Fail the CI step when any invoice fails ISO 19005-3 PDF/A-3b or EN 16931 rules (true or false).'
+    required: false
+    default: 'true'
+outputs:
+  total:
+    description: 'Total number of PDF/XML invoice files inspected.'
+  passed:
+    description: 'Number of compliant EN 16931 / PDF/A-3b files.'
+  failed:
+    description: 'Number of rejected/non-compliant files.'
+  results-json:
+    description: 'JSON array of per-file validation summaries.'
+runs:
+  using: 'node20'
+  main: 'github-action.mjs'

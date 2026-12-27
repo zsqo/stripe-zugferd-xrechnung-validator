@@ -1,0 +1,29 @@
+name: Validate E-Rechnung Fixtures & GitHub Action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-erechnung:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate all 6 KoSIT 1.6.3 & veraPDF reference invoices (CII & OASIS UBL 2.1)
+        id: audit
+        uses: ./
+        with:
+          files: |
+            01-domestic-saas-zugferd23.pdf
+            01-domestic-saas-zugferd23.xml
+            02-reverse-charge-0pct-zugferd23.pdf
+            03a-gobd-stornorechnung-381.pdf
+            03b-gobd-reissued-after-vat-edit-380.pdf
+            04-public-sector-xrechnung30.xml
+            05-public-sector-xrechnung30-ubl21.xml
+      - name: Assert 7/7 passed
+        run: |
+          test "${{ steps.audit.outputs.total }}" = "7"
+          test "${{ steps.audit.outputs.passed }}" = "7"
+          test "${{ steps.audit.outputs.failed }}" = "0"
