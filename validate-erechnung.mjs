@@ -179,17 +179,35 @@ export function validateUblXmlRules(xml, rootKind = 'UBL_INVOICE') {
   const currency = matchNsTag(topHeader, 'DocumentCurrencyCode') || matchNsTag(xml, 'DocumentCurrencyCode') || 'EUR';
   const monBlock = matchNsTag(xml, 'LegalMonetaryTotal');
   const lineTotal = Number(matchNsTag(monBlock, 'LineExtensionAmount'));
+  const allowanceTotal = Number(matchNsTag(monBlock, 'AllowanceTotalAmount') || 0);
+  const chargeTotal = Number(matchNsTag(monBlock, 'ChargeTotalAmount') || 0);
   const taxBasis = Number(matchNsTag(monBlock, 'TaxExclusiveAmount'));
   const grandTotal = Number(matchNsTag(monBlock, 'TaxInclusiveAmount'));
   const duePayable = Number(matchNsTag(monBlock, 'PayableAmount'));
 
   const taxTotalBlocks = matchAllNsBlocks(xml, 'TaxTotal');
-  const primaryTaxBlock = taxTotalBlocks[0] || '';
-  const taxAmtMatch = /<(?:[A-Za-z0-9_-]+:)?TaxAmount(?:\s+[^>]*?currencyID="([^"]+)"[^>]*)?>([^<]+)<\/(?:[A-Za-z0-9_-]+:)?TaxAmount>/.exec(
-    primaryTaxBlock
-  );
-  const taxCurrencyAttr = taxAmtMatch ? taxAmtMatch[1] : '';
-  const taxTotal = taxAmtMatch ? Number(stripCdata(taxAmtMatch[2])) : NaN;
+  const parsedTaxBlocks = taxTotalBlocks.map((tb) => {
+    const headPart = tb.split(/<(?:[A-Za-z0-9_-]+:)?TaxSubtotal\b/)[0];
+    const m = /<(?:[A-Za-z0-9_-]+:)?TaxAmount(?:\s+[^>]*?currencyID="([^"]+)"[^>]*)?>([^<]+)<\/(?:[A-Za-z0-9_-]+:)?TaxAmount>/.exec(
+      headPart
+    );
+    return {
+      block: tb,
+      hasSubtotal: /<(?:[A-Za-z0-9_-]+:)?TaxSubtotal\b/.test(tb),
+      currencyAttr: m ? m[1] || '' : '',
+      amount: m ? Number(stripCdata(m[2])) : NaN,
+    };
+  });
+  const selectedTax =
+    parsedTaxBlocks.find((t) => t.hasSubtotal && t.currencyAttr === currency) ||
+    parsedTaxBlocks.find((t) => t.currencyAttr === currency) ||
+    parsedTaxBlocks.find((t) => t.hasSubtotal) ||
+    parsedTaxBlocks[0] || { block: '', currencyAttr: '', amount: NaN };
+  const primaryTaxBlock = selectedTax.block;
+  const taxCurrencyAttr = selectedTax.currencyAttr;
+  const taxTotal = selectedTax.amount;
+  const allTaxCurrenciesPresent =
+    parsedTaxBlocks.length > 0 && parsedTaxBlocks.every((t) => Boolean(t.currencyAttr));
 
   const lineTag = isCreditNote ? 'CreditNoteLine' : 'InvoiceLine';
   const lines = matchAllNsBlocks(xml, lineTag);
@@ -200,15 +218,22 @@ export function validateUblXmlRules(xml, rootKind = 'UBL_INVOICE') {
   const mathOk =
     lines.length > 0 &&
     round2(lineTotal) === sumLines &&
+    round2(lineTotal - allowanceTotal + chargeTotal) === round2(taxBasis) &&
     round2(taxBasis + taxTotal) === round2(grandTotal) &&
-    Boolean(taxCurrencyAttr);
+    allTaxCurrenciesPresent &&
+    taxCurrencyAttr === currency;
+
+  const adjDetail =
+    allowanceTotal !== 0 || chargeTotal !== 0
+      ? ` - Allow=${allowanceTotal.toFixed(2)} + Charge=${chargeTotal.toFixed(2)}`
+      : '';
 
   checks.push({
     code: 'BR-CO-10..15',
     layer: 'EN 16931',
     ok: mathOk,
-    label: 'Monetary Summation & UBL TaxAmount@currencyID Integrity',
-    detail: `Lines(${lines.length})=${sumLines.toFixed(2)}, Basis=${taxBasis.toFixed(2)} + Tax=${taxTotal.toFixed(2)} (${taxCurrencyAttr || 'missing @currencyID'}) = Grand=${grandTotal.toFixed(2)} ${currency}`,
+    label: 'Monetary Summation (BR-CO-10..15) & UBL TaxAmount@currencyID Integrity',
+    detail: `Lines(${lines.length})=${sumLines.toFixed(2)}${adjDetail} => Basis=${taxBasis.toFixed(2)} + Tax=${taxTotal.toFixed(2)} (${taxCurrencyAttr || 'missing @currencyID'}) = Grand=${grandTotal.toFixed(2)} ${currency}`,
   });
 
   const taxSubtotals = matchAllNsBlocks(primaryTaxBlock, 'TaxSubtotal');
@@ -376,10 +401,27 @@ export function validateCiiXmlRules(xml) {
   const currency = matchTag(settlement, /<ram:InvoiceCurrencyCode>([^<]+)<\/ram:InvoiceCurrencyCode>/);
   const monBlock = matchTag(settlement, /<ram:SpecifiedTradeSettlementHeaderMonetarySummation>([\s\S]*?)<\/ram:SpecifiedTradeSettlementHeaderMonetarySummation>/);
   const lineTotal = Number(matchTag(monBlock, /<ram:LineTotalAmount>([^<]+)<\/ram:LineTotalAmount>/));
+  const allowanceTotal = Number(matchTag(monBlock, /<ram:AllowanceTotalAmount>([^<]+)<\/ram:AllowanceTotalAmount>/) || 0);
+  const chargeTotal = Number(matchTag(monBlock, /<ram:ChargeTotalAmount>([^<]+)<\/ram:ChargeTotalAmount>/) || 0);
   const taxBasis = Number(matchTag(monBlock, /<ram:TaxBasisTotalAmount>([^<]+)<\/ram:TaxBasisTotalAmount>/));
-  const taxTotalMatch = /<ram:TaxTotalAmount(?:\s+currencyID="([^"]+)")?>([^<]+)<\/ram:TaxTotalAmount>/.exec(monBlock);
-  const taxCurrencyAttr = taxTotalMatch ? taxTotalMatch[1] : '';
-  const taxTotal = taxTotalMatch ? Number(taxTotalMatch[2]) : NaN;
+
+  const ciiTaxEntries = [];
+  const ciiTaxRe = /<ram:TaxTotalAmount(?:\s+currencyID="([^"]+)")?>([^<]+)<\/ram:TaxTotalAmount>/g;
+  let tm;
+  while ((tm = ciiTaxRe.exec(monBlock)) !== null) {
+    ciiTaxEntries.push({
+      currencyAttr: tm[1] || '',
+      amount: Number(stripCdata(tm[2])),
+    });
+  }
+  const selectedCiiTax =
+    ciiTaxEntries.find((e) => e.currencyAttr === currency) ||
+    ciiTaxEntries[0] || { currencyAttr: '', amount: NaN };
+  const taxCurrencyAttr = selectedCiiTax.currencyAttr;
+  const taxTotal = selectedCiiTax.amount;
+  const allCiiTaxCurrenciesPresent =
+    ciiTaxEntries.length > 0 && ciiTaxEntries.every((e) => Boolean(e.currencyAttr));
+
   const grandTotal = Number(matchTag(monBlock, /<ram:GrandTotalAmount>([^<]+)<\/ram:GrandTotalAmount>/));
   const duePayable = Number(matchTag(monBlock, /<ram:DuePayableAmount>([^<]+)<\/ram:DuePayableAmount>/));
 
@@ -391,15 +433,22 @@ export function validateCiiXmlRules(xml) {
   const mathOk =
     lines.length > 0 &&
     round2(lineTotal) === sumLines &&
+    round2(lineTotal - allowanceTotal + chargeTotal) === round2(taxBasis) &&
     round2(taxBasis + taxTotal) === round2(grandTotal) &&
-    Boolean(taxCurrencyAttr);
+    allCiiTaxCurrenciesPresent &&
+    taxCurrencyAttr === currency;
+
+  const adjDetail =
+    allowanceTotal !== 0 || chargeTotal !== 0
+      ? ` - Allow=${allowanceTotal.toFixed(2)} + Charge=${chargeTotal.toFixed(2)}`
+      : '';
 
   checks.push({
     code: 'BR-CO-10..15',
     layer: 'EN 16931',
     ok: mathOk,
-    label: 'Monetary Summation & CII TaxTotalAmount@currencyID Integrity',
-    detail: `Lines(${lines.length})=${sumLines.toFixed(2)}, Basis=${taxBasis.toFixed(2)} + Tax=${taxTotal.toFixed(2)} (${taxCurrencyAttr || 'missing @currencyID'}) = Grand=${grandTotal.toFixed(2)} ${currency}`,
+    label: 'Monetary Summation (BR-CO-10..15) & CII TaxTotalAmount@currencyID Integrity',
+    detail: `Lines(${lines.length})=${sumLines.toFixed(2)}${adjDetail} => Basis=${taxBasis.toFixed(2)} + Tax=${taxTotal.toFixed(2)} (${taxCurrencyAttr || 'missing @currencyID'}) = Grand=${grandTotal.toFixed(2)} ${currency}`,
   });
 
   const headerTaxes = matchAllBlocks(settlement, 'ApplicableTradeTax');
