@@ -6,7 +6,7 @@ Zero-dependency JavaScript/Node.js/Edge validator CLI (`validate-erechnung.mjs`)
 
 - **Live 15ms Browser Validator & EU VIES GoBD Sandbox (EN):** https://fakturakit.com/?ref=github
 - **🇩🇪 Kostenloser 15ms E-Rechnung Validator & XRechnung-Reader (DE):** https://fakturakit.com/e-rechnung-validator-kostenlos/?ref=github_de&lang=de
-- **Zero-OAuth Stripe `invoice.paid` Webhook Console (`/dashboard/`, from €19/mo):** https://fakturakit.com/dashboard/?ref=github_dash
+- **Zero-OAuth Stripe `invoice.paid` Live Sandbox (0 EUR · No Email Required · Pre-loaded PDF/A-3b & DATEV CSV):** https://fakturakit.com/dashboard/?demo=1&ref=github_dash
 - **100% Air-Gapped Offline Desktop Studio + CLI + MCP Pro (Free XML/PDF Reader · €89 one-time Perpetual `FK27` Key):**
   - **Windows Installer (Certum Authenticode-signed `.exe`):** https://fakturakit.com/api/download/offline-desktop?format=exe&ref=github_exe
   - **Portable Win / macOS / Linux / Docker (`2.7 MB .zip`):** https://fakturakit.com/api/download/offline-desktop?format=zip&ref=github_zip
