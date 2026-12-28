@@ -1,6 +1,6 @@
 # Stripe ZUGFeRD 2.3.2 (PDF/A-3b) & XRechnung 3.0.2 Validator, CLI & MCP Server (Germany Jan 1, 2027 Mandate)
 
-[![Validate E-Rechnung Fixtures & GitHub Action](https://github.com/zsqo/stripe-zugferd-xrechnung-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/zsqo/stripe-zugferd-xrechnung-validator/actions/workflows/ci.yml) [![zsqo/stripe-zugferd-xrechnung-validator MCP server](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator/badges/score.svg)](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator)
+[![Validate E-Rechnung Fixtures & GitHub Action](https://github.com/zsqo/stripe-zugferd-xrechnung-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/zsqo/stripe-zugferd-xrechnung-validator/actions/workflows/ci.yml) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/zsqo/stripe-zugferd-xrechnung-validator) [![zsqo/stripe-zugferd-xrechnung-validator MCP server](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator/badges/score.svg)](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator)
 
 Zero-dependency JavaScript/Node.js/Edge validator CLI (`validate-erechnung.mjs`), **Model Context Protocol (`MCP`) server (`mcp-server.mjs`)** for Claude Code / Cursor / VS Code / Windsurf, and **0-error official `veraPDF` + federal `KoSIT 1.6.3` verified reference files** for Germany's **January 1, 2027 *Wachstumschancengesetz* mandatory B2B structured e-invoice deadline**.
 
