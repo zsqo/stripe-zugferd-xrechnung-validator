@@ -27,3 +27,5 @@ jobs:
           test "${{ steps.audit.outputs.total }}" = "7"
           test "${{ steps.audit.outputs.passed }}" = "7"
           test "${{ steps.audit.outputs.failed }}" = "0"
+      - name: Run benchmark & XRechnung 3.0.2 / O(N) anti-ReDoS regression suite
+        run: npm test

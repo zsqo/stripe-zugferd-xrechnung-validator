@@ -17,7 +17,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { inspectErechnungDocument, validateCiiXmlRules } from './validate-erechnung.mjs';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.3';
 const SUPPORTED_PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 const EU_VAT_PATTERNS = {

@@ -1,48 +1,48 @@
 ﻿{
-    "name":  "stripe-zugferd-xrechnung-validator",
-    "version":  "1.0.2",
-    "description":  "Zero-dependency German 2027 E-Rechnung (ZUGFeRD 2.3.2 PDF/A-3b \u0026 XRechnung 3.0.2) \u003c15ms validator CLI, MCP server, Agent Skill \u0026 official veraPDF/KoSIT test vectors for Stripe, Shopify \u0026 SaaS",
-    "license":  "MIT",
-    "type":  "module",
-    "mcpName":  "io.github.zsqo/fakturakit",
-    "homepage":  "https://fakturakit.com/?ref=github_pkg",
-    "repository":  {
-                       "type":  "git",
-                       "url":  "git+https://github.com/zsqo/stripe-zugferd-xrechnung-validator.git"
-                   },
-    "bin":  {
-                "stripe-zugferd-xrechnung-validator":  "./mcp-server.mjs"
-            },
-    "scripts":  {
-                    "start":  "node mcp-server.mjs",
-                    "mcp":  "node mcp-server.mjs",
-                    "test":  "node validate-erechnung.mjs 01-domestic-saas-zugferd23.pdf"
-                },
-    "engines":  {
-                    "node":  "\u003e=20.0.0"
-                },
-    "keywords":  [
-                     "mcp",
-                     "mcp-server",
-                     "model-context-protocol",
-                     "agent-skills",
-                     "zugferd",
-                     "xrechnung",
-                     "ubl",
-                     "cii",
-                     "e-rechnung",
-                     "factur-x",
-                     "en16931",
-                     "pdf-a-3",
-                     "gobd",
-                     "leitweg-id",
-                     "vies",
-                     "stripe",
-                     "shopify",
-                     "woocommerce",
-                     "chargebee",
-                     "datev",
-                     "peppol",
-                     "germany"
-                 ]
+  "name": "stripe-zugferd-xrechnung-validator",
+  "version": "1.0.3",
+  "description": "Zero-dependency German 2027 E-Rechnung (ZUGFeRD 2.3.2 PDF/A-3b & XRechnung 3.0.2) <15ms O(N) validator CLI, MCP server, Agent Skill & official veraPDF/KoSIT test vectors for Stripe, Shopify & SaaS",
+  "license": "MIT",
+  "type": "module",
+  "mcpName": "io.github.zsqo/fakturakit",
+  "homepage": "https://fakturakit.com/?ref=github_pkg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zsqo/stripe-zugferd-xrechnung-validator.git"
+  },
+  "bin": {
+    "stripe-zugferd-xrechnung-validator": "./mcp-server.mjs"
+  },
+  "scripts": {
+    "start": "node mcp-server.mjs",
+    "mcp": "node mcp-server.mjs",
+    "test": "node --test test/benchmark-regressions.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "agent-skills",
+    "zugferd",
+    "xrechnung",
+    "ubl",
+    "cii",
+    "e-rechnung",
+    "factur-x",
+    "en16931",
+    "pdf-a-3",
+    "gobd",
+    "leitweg-id",
+    "vies",
+    "stripe",
+    "shopify",
+    "woocommerce",
+    "chargebee",
+    "datev",
+    "peppol",
+    "germany"
+  ]
 }
