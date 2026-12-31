@@ -26,6 +26,38 @@ jobs:
             -t "ghcr.io/zsqo/stripe-zugferd-xrechnung-validator:${VER}" \
             -t "ghcr.io/zsqo/stripe-zugferd-xrechnung-validator:latest" \
             .
+      - name: Anonymous Docker pull & live stdio MCP container smoke test
+        run: |
+          docker logout ghcr.io
+          docker pull "ghcr.io/zsqo/stripe-zugferd-xrechnung-validator:${VERSION}"
+          XML_SAMPLE=$(ls examples/*.xml | head -n 1)
+          node -e '
+            const fs = require("fs");
+            const cp = require("child_process");
+            const ver = process.env.VERSION;
+            const xml = fs.readFileSync(process.argv[1], "utf8");
+            const reqs = [
+              { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "docker-smoke", version: "1.0" } } },
+              { jsonrpc: "2.0", method: "notifications/initialized" },
+              { jsonrpc: "2.0", id: 2, method: "tools/list" },
+              { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "check_leitweg_id", arguments: { leitweg_id: "04011000-1234512345-06" } } },
+              { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "validate_erechnung", arguments: { xml_content: xml, filename: process.argv[1] } } }
+            ];
+            const input = reqs.map((r) => JSON.stringify(r)).join("\n") + "\n";
+            const out = cp.execFileSync(
+              "docker",
+              ["run", "-i", "--rm", `ghcr.io/zsqo/stripe-zugferd-xrechnung-validator:${ver}`],
+              { input, encoding: "utf8" }
+            );
+            console.log("Raw container stdout:\n" + out.trim());
+            const frames = out.trim().split("\n").map((l) => JSON.parse(l));
+            if (frames.length !== 4) throw new Error(`Expected 4 JSON-RPC responses, got ${frames.length}`);
+            if (frames[0].result.serverInfo.version !== ver) throw new Error(`Version mismatch: ${frames[0].result.serverInfo.version} !== ${ver}`);
+            if (frames[1].result.tools.length !== 4) throw new Error(`Expected 4 tools, got ${frames[1].result.tools.length}`);
+            if (!JSON.parse(frames[2].result.content[0].text).ok) throw new Error("Leitweg-ID check failed");
+            if (!JSON.parse(frames[3].result.content[0].text).valid) throw new Error("XRechnung XML validation failed");
+            console.log(`✅ Live container ghcr.io/zsqo/stripe-zugferd-xrechnung-validator:${ver} passed all 4 MCP JSON-RPC assertions!`);
+          ' "$XML_SAMPLE"
       - name: Prepare io.github.zsqo/fakturakit server-github.json
         run: |
           node -e '
@@ -49,13 +81,15 @@ jobs:
             };
             fs.writeFileSync("server-github.json", JSON.stringify(out, null, 2) + "\n", "utf8");
           '
-          cat server-github.json
-      - name: Install mcp-publisher
+      - name: Install mcp-publisher & Publish if new version
         run: |
           curl -sSL "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.42/mcp-publisher_linux_amd64.tar.gz" | tar -xz mcp-publisher
           chmod +x mcp-publisher
-      - name: Authenticate via GitHub OIDC & Publish io.github.zsqo/fakturakit
-        run: |
           ./mcp-publisher validate server-github.json
-          ./mcp-publisher login github-oidc
-          ./mcp-publisher publish server-github.json
+          ALREADY=$(curl -fsSL "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.zsqo/fakturakit" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log((d.servers||[]).some(x=>x.server.name==="io.github.zsqo/fakturakit"&&x.server.version===process.env.VERSION)?"yes":"no")')
+          if [ "$ALREADY" = "yes" ]; then
+            echo "io.github.zsqo/fakturakit@${VERSION} is already active on Official MCP Registry; skipping duplicate publish."
+          else
+            ./mcp-publisher login github-oidc
+            ./mcp-publisher publish server-github.json
+          fi
