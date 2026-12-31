@@ -1,4 +1,4 @@
-name: Publish to Official MCP Registry
+name: Publish to Official MCP Registry (GitHub OIDC)
 
 on:
   workflow_dispatch:
@@ -12,13 +12,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare io.github.zsqo/fakturakit server-github.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const s = JSON.parse(fs.readFileSync("server.json", "utf8").replace(/^\uFEFF/, ""));
+            s.name = "io.github.zsqo/fakturakit";
+            fs.writeFileSync("server-github.json", JSON.stringify(s, null, 2) + "\n", "utf8");
+          '
+          cat server-github.json
       - name: Install mcp-publisher
         run: |
           curl -sSL "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.42/mcp-publisher_linux_amd64.tar.gz" | tar -xz mcp-publisher
           chmod +x mcp-publisher
-      - name: Authenticate via GitHub OIDC & Publish server.json
+      - name: Authenticate via GitHub OIDC & Publish io.github.zsqo/fakturakit
         run: |
-          ./mcp-publisher validate server.json
-          ./mcp-publisher wait-for-npm
+          ./mcp-publisher validate server-github.json
           ./mcp-publisher login github-oidc
-          ./mcp-publisher publish server.json
+          ./mcp-publisher publish server-github.json
