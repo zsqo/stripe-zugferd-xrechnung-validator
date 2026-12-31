@@ -30,7 +30,7 @@ jobs:
         run: |
           docker logout ghcr.io
           docker pull "ghcr.io/zsqo/stripe-zugferd-xrechnung-validator:${VERSION}"
-          XML_SAMPLE=$(ls examples/*.xml | head -n 1)
+          XML_SAMPLE=$(find . -maxdepth 3 -name "01-*.xml" | head -n 1)
           node -e '
             const fs = require("fs");
             const cp = require("child_process");
