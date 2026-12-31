@@ -20,23 +20,23 @@
 
 ## 1. One-Command Setup for Developers & AI Coding Agents
 
-### A. Official `fakturakit` npm CLI (Zero Install, JSON Output Ready)
+### A. Official `fakturakit` npm CLI (`v1.0.4`, Zero Install, JSON Output Ready)
 
 ```bash
 # 1. Validate any ZUGFeRD .pdf, XRechnung .xml, or flat Stripe PDF in <15ms (Exit 0 = valid, Exit 1 = non-compliant)
-npx -y fakturakit validate ./01-domestic-saas-zugferd23.pdf --json
+npx -y fakturakit@latest validate ./01-domestic-saas-zugferd23.pdf --json
 
 # 2. Render raw German XRechnung 3.0.2 .xml (CII or OASIS UBL 2.1) or hybrid .pdf in your terminal
-npx -y fakturakit inspect ./05-public-sector-xrechnung30-ubl21.xml
+npx -y fakturakit@latest inspect ./05-public-sector-xrechnung30-ubl21.xml
 
 # 3. Validate a German Public-Sector B2G Leitweg-ID (ISO 7064 Modulo 97-10 check digit)
-npx -y fakturakit leitweg 04011000-1234512345-06 --json
+npx -y fakturakit@latest leitweg 04011000-1234512345-06 --json
 
 # 4. Verify an EU VAT ID (USt-IdNr.) against live European Commission VIES & check 0% Reverse Charge (Category AE)
-npx -y fakturakit vies NL805734958B01 --seller-country DE --json
+npx -y fakturakit@latest vies NL805734958B01 --seller-country DE --json
 
 # 5. Generate 3 veraPDF + federal KoSIT 1.6.3 verified demo invoices (19% DE, 0% EU AE, B2G XRechnung) + GoBD .zip
-npx -y fakturakit generate --demo all --out-dir ./sample-invoices --zip
+npx -y fakturakit@latest generate --demo all --out-dir ./sample-invoices --zip
 ```
 
 ### B. MCP Server for Claude Code, Cursor, VS Code, Windsurf & Copilot
@@ -44,8 +44,11 @@ npx -y fakturakit generate --demo all --out-dir ./sample-invoices --zip
 LLMs routinely generate flat PDFs without `ISO 19005-3 PDF/A-3b` `/OutputIntents` sRGB ICC profiles, `/AF` attachment dictionaries, or `pdfaExtension:schemas` XMP headers. Attach FakturaKit as a `<15 ms` deterministic compliance referee (published on the **Official MCP Registry** as `com.fakturakit/stripe-zugferd-xrechnung-erechnung` and `io.github.zsqo/fakturakit`, and rated **Grade `A`** on [Glama MCP](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator)):
 
 ```bash
-# Claude Code CLI (one-liner via npm)
-claude mcp add fakturakit -- npx -y fakturakit mcp
+# Option 1: Claude Code CLI via npm (full 7-tool CLI + MCP suite, v1.0.4)
+claude mcp add fakturakit -- npx -y fakturakit@latest mcp
+
+# Option 2: Claude Code CLI via GHCR Docker / OCI container (io.github.zsqo/fakturakit v1.0.4)
+claude mcp add fakturakit-oci -- docker run -i --rm ghcr.io/zsqo/stripe-zugferd-xrechnung-validator:1.0.4
 ```
 
 ```json
@@ -53,7 +56,7 @@ claude mcp add fakturakit -- npx -y fakturakit mcp
   "mcpServers": {
     "fakturakit": {
       "command": "npx",
-      "args": ["-y", "fakturakit", "mcp"],
+      "args": ["-y", "fakturakit@latest", "mcp"],
       "env": {
         "FAKTURAKIT_LICENSE_KEY": ""
       }
@@ -62,7 +65,7 @@ claude mcp add fakturakit -- npx -y fakturakit mcp
 }
 ```
 
-*(Zero-npm GitHub fallback for air-gapped inspect/validate only: `npx -y github:zsqo/stripe-zugferd-xrechnung-validator`.)*
+*(Pin exact version `fakturakit@1.0.4` for reproducible team configs, or use Docker `{"command": "docker", "args": ["run", "-i", "--rm", "ghcr.io/zsqo/stripe-zugferd-xrechnung-validator:1.0.4"]}` / zero-npm GitHub fallback `npx -y github:zsqo/stripe-zugferd-xrechnung-validator`.)*
 
 | MCP Tool | Tier | Deterministic Capability |
 | :--- | :--- | :--- |
@@ -70,7 +73,7 @@ claude mcp add fakturakit -- npx -y fakturakit mcp
 | `inspect_erechnung` | **Free (0 EUR)** | Extracts seller, buyer, `USt-IdNr.`, `BT-10 Leitweg-ID`, `BT-25` reference, IBAN, lines & totals from XRechnung `.xml` or ZUGFeRD `.pdf` |
 | `check_leitweg_id` | **Free (0 EUR)** | Validates German public-sector B2G `BT-10 Leitweg-ID` via `ISO 7064 Modulo 97-10` and computes expected check digits |
 | `verify_eu_vat` | **Free (0 EUR)** | Live 27-state European Commission **VIES** VAT lookup + cross-border `0% Category AE` Reverse Charge eligibility |
-| `check_license_status` | **Free (0 EUR)** | Verifies offline `FK27` ECDSA P-256 Pro license status *(via `npx -y fakturakit mcp`)* |
+| `check_license_status` | **Free (0 EUR)** | Verifies offline `FK27` ECDSA P-256 Pro license status *(via `npx -y fakturakit@latest mcp`)* |
 | `generate_erechnung` | Free Demo / **Pro** | Free `demo_scenario` showcase, or custom JSON & native **Shopify / WooCommerce / Chargebee / ERP CSV** -> PDF/A-3b + GoBD `.zip` |
 | `issue_gobd_storno_pair` | Free Demo / **Pro** | Atomic GoBD `§ 146 AO` immutable TypeCode `381 Stornorechnung` (`BT-25`) + `380 Re-issue` pair |
 
@@ -86,7 +89,7 @@ npx skills add zsqo/stripe-zugferd-xrechnung-validator
 
 ```yaml
 - name: Validate German E-Rechnung (ZUGFeRD 2.3 & XRechnung 3.0.2)
-  uses: zsqo/stripe-zugferd-xrechnung-validator@v1
+  uses: zsqo/stripe-zugferd-xrechnung-validator@v1 # tracks latest v1.x (v1.0.4), or pin @v1.0.4
   with:
     files: |
       ./fixtures/*.pdf

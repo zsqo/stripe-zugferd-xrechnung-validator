@@ -17,23 +17,23 @@ Run the zero-JVM `fakturakit` CLI non-interactively with `--json` to get determi
 
 ```bash
 # Validate any PDF or XML invoice (exit 0 = compliant, exit 1 = non-compliant with rule breakdown)
-npx -y fakturakit validate ./invoice.pdf --json
+npx -y fakturakit@latest validate ./invoice.pdf --json
 
 # Parse and inspect raw XRechnung .xml (UN/CEFACT CII or OASIS UBL 2.1) or hybrid ZUGFeRD .pdf
-npx -y fakturakit inspect ./xrechnung.xml
+npx -y fakturakit@latest inspect ./xrechnung.xml
 
 # Validate German public-sector B2G BT-10 Leitweg-ID (ISO 7064 Modulo 97-10 check digit)
-npx -y fakturakit leitweg 04011000-1234512345-06 --json
+npx -y fakturakit@latest leitweg 04011000-1234512345-06 --json
 
 # Verify EU VAT ID against live European Commission VIES & check 0% Category AE Reverse Charge
-npx -y fakturakit vies NL805734958B01 --seller-country DE --json
+npx -y fakturakit@latest vies NL805734958B01 --seller-country DE --json
 
 # Generate 0-error veraPDF & federal KoSIT 1.6.3 verified reference fixtures locally
-npx -y fakturakit generate --demo all --out-dir ./erechnung-fixtures --zip --json
+npx -y fakturakit@latest generate --demo all --out-dir ./erechnung-fixtures --zip --json
 ```
 
 Or attach the local `stdio` MCP server in one command:
-`claude mcp add fakturakit -- npx -y fakturakit mcp`
+`claude mcp add fakturakit -- npx -y fakturakit@latest mcp`
 
 ## 2. Architecture Selection by Billing Stack
 
