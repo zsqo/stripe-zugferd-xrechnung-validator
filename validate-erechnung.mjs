@@ -494,13 +494,17 @@ export function detectXmlSyntax(xml) {
 function evaluateTaxBreakdowns({
   checks,
   taxEntries,
+  lineCats = new Set(),
   sellerHasTaxId,
   sellerVat,
+  sellerRepVat = '',
   buyerVat,
   buyerHasLegalOrVat,
   isXRechnung,
 }) {
   const usedCats = new Set();
+  const seenBuckets = new Set();
+  const singleBucketCats = new Set(['Z', 'E', 'AE', 'K', 'G', 'O']);
   for (const t of taxEntries) {
     const cat = t.category;
     if (cat) usedCats.add(cat);
@@ -516,7 +520,21 @@ function evaluateTaxBreakdowns({
       continue;
     }
 
-    if (isXRechnung && !t.hasRate && cat !== 'O') {
+    const bucketKey = singleBucketCats.has(cat)
+      ? cat
+      : `${cat}:${t.hasRate && Number.isFinite(t.rate) ? t.rate.toFixed(2) : 'no-rate'}`;
+    if (seenBuckets.has(bucketKey)) {
+      checks.push({
+        code: 'BR-CO-18/BR-S-08',
+        layer: 'EN 16931',
+        ok: false,
+        label: 'Unique VAT Breakdown Group per Category & Rate (BG-23)',
+        detail: `Duplicate BG-23 VAT breakdown group for "${bucketKey}" (must be consolidated into a single breakdown)`,
+      });
+    }
+    seenBuckets.add(bucketKey);
+
+    if (isXRechnung && !t.hasRate) {
       checks.push({
         code: 'BR-DE-14',
         layer: 'KoSIT XRechnung 3.0',
@@ -632,6 +650,27 @@ function evaluateTaxBreakdowns({
         ok: false,
         label: 'Not Subject to VAT (Category O) Exemption Reason',
         detail: 'Category O requires 0% (or omitted) rate and BT-120/BT-121 reason',
+      });
+    }
+  }
+
+  if (usedCats.has('O') || lineCats.has('O')) {
+    if (sellerVat || sellerRepVat || buyerVat) {
+      checks.push({
+        code: 'BR-O-02/03/04',
+        layer: 'EN 16931',
+        ok: false,
+        label: 'No VAT Identifiers Allowed on Category O Invoice (BR-O-02..04)',
+        detail: 'An invoice with "Not subject to VAT" (Category O) must not contain Seller (BT-31), Tax Rep (BT-63), or Buyer (BT-48) VAT IDs',
+      });
+    }
+    if (usedCats.size > 1 || Array.from(lineCats).some((c) => c && c !== 'O')) {
+      checks.push({
+        code: 'BR-O-11/12',
+        layer: 'EN 16931',
+        ok: false,
+        label: 'Category O Mutual Exclusivity (BR-O-11 / BR-O-12)',
+        detail: 'An invoice with Category O ("Not subject to VAT") must not contain any other VAT category breakdown or line',
       });
     }
   }
@@ -952,6 +991,26 @@ function validateUblTree(parsed, rootKind = 'UBL_INVOICE') {
     }
   }
 
+  // Document-level Invoicing Period check (BG-14 / BR-29)
+  const docPeriod = child(root, 'InvoicePeriod');
+  if (docPeriod) {
+    const pStart = childText(docPeriod, 'StartDate');
+    const pEnd = childText(docPeriod, 'EndDate');
+    if (
+      (pStart && !isValidIsoDate(pStart)) ||
+      (pEnd && !isValidIsoDate(pEnd)) ||
+      (pStart && pEnd && pEnd < pStart)
+    ) {
+      checks.push({
+        code: 'BR-29',
+        layer: 'EN 16931',
+        ok: false,
+        label: 'Invoicing Period End Date >= Start Date (BG-14 / BR-29)',
+        detail: `Invalid InvoicePeriod: StartDate="${pStart || ''}", EndDate="${pEnd || ''}"`,
+      });
+    }
+  }
+
   // Document-level AllowanceCharge checks
   let docAllowSum = 0;
   let docChargeSum = 0;
@@ -963,6 +1022,16 @@ function validateUblTree(parsed, rootKind = 'UBL_INVOICE') {
     const amt = parseStrictDecimal(amtStr);
     const baseStr = childText(ac, 'BaseAmount');
     const pctStr = childText(ac, 'MultiplierFactorNumeric');
+    const hasAcReason = Boolean(childText(ac, 'AllowanceChargeReason') || childText(ac, 'AllowanceChargeReasonCode'));
+    if (!hasAcReason) {
+      checks.push({
+        code: 'BR-33/38',
+        layer: 'EN 16931',
+        ok: false,
+        label: 'Document Allowance/Charge Reason or ReasonCode Required (BT-97/98/104/105)',
+        detail: `Document-level AllowanceCharge (ChargeIndicator="${ind}") is missing both Reason and ReasonCode`,
+      });
+    }
     if ((ind !== 'true' && ind !== 'false') || !Number.isFinite(amt) || isNegativeZeroLiteral(amtStr)) {
       checks.push({
         code: 'BR-31/36',
@@ -1070,6 +1139,7 @@ function validateUblTree(parsed, rootKind = 'UBL_INVOICE') {
   const lines = children(root, lineTag);
   const lineAmounts = [];
   const linePrices = [];
+  const ublLineCats = new Set();
   let lineStructOk = lines.length > 0;
   let lineStructDetail = '';
 
@@ -1083,7 +1153,44 @@ function validateUblTree(parsed, rootKind = 'UBL_INVOICE') {
     const lea = parseStrictDecimal(leaStr);
     const itemNode = child(lb, 'Item');
     const itemName = childText(itemNode, 'Name');
-    const lineTaxCat = pathText(itemNode, 'ClassifiedTaxCategory', 'ID');
+    const lineTaxNode = child(itemNode, 'ClassifiedTaxCategory');
+    const lineTaxCat = childText(lineTaxNode, 'ID');
+    const lineTaxPctStr = childText(lineTaxNode, 'Percent');
+    if (lineTaxCat) ublLineCats.add(lineTaxCat);
+    if (lineTaxCat === 'O' && lineTaxPctStr !== '') {
+      checks.push({
+        code: 'BR-O-05',
+        layer: 'EN 16931',
+        ok: false,
+        label: 'Category O Line Must Not Contain VAT Rate (BR-O-05)',
+        detail: `Line ${lid || i + 1}: Category O line must omit BT-152 Percent`,
+      });
+    }
+    const linePeriod = child(lb, 'InvoicePeriod');
+    if (linePeriod) {
+      const lpStart = childText(linePeriod, 'StartDate');
+      const lpEnd = childText(linePeriod, 'EndDate');
+      if ((lpStart && !isValidIsoDate(lpStart)) || (lpEnd && !isValidIsoDate(lpEnd)) || (lpStart && lpEnd && lpEnd < lpStart)) {
+        checks.push({
+          code: 'BR-30',
+          layer: 'EN 16931',
+          ok: false,
+          label: 'Line Invoicing Period End Date >= Start Date (BG-26 / BR-30)',
+          detail: `Line ${lid || i + 1}: StartDate="${lpStart}", EndDate="${lpEnd}"`,
+        });
+      }
+    }
+    for (const lac of children(lb, 'AllowanceCharge')) {
+      if (!childText(lac, 'AllowanceChargeReason') && !childText(lac, 'AllowanceChargeReasonCode')) {
+        checks.push({
+          code: 'BR-42/44',
+          layer: 'EN 16931',
+          ok: false,
+          label: 'Line Allowance/Charge Reason or ReasonCode Required (BT-139/140/144/145)',
+          detail: `Line ${lid || i + 1}: AllowanceCharge is missing both Reason and ReasonCode`,
+        });
+      }
+    }
     const priceNode = child(lb, 'Price');
     const priceAmt = priceNode ? parseStrictDecimal(childText(priceNode, 'PriceAmount')) : NaN;
     const baseQtyNode = child(priceNode, 'BaseQuantity');
@@ -1183,8 +1290,10 @@ function validateUblTree(parsed, rootKind = 'UBL_INVOICE') {
   evaluateTaxBreakdowns({
     checks,
     taxEntries,
+    lineCats: ublLineCats,
     sellerHasTaxId,
     sellerVat: seller.vatId,
+    sellerRepVat: hasTaxRep ? 'TAXREP' : '',
     buyerVat: buyer.vatId,
     buyerHasLegalOrVat: Boolean(buyer.vatId || buyer.companyId || buyer.partyIds.length > 0),
     isXRechnung: prof.isXRechnung,
@@ -1591,6 +1700,42 @@ export function validateCiiXmlRules(xml) {
     }
   }
 
+  // Document-level BillingSpecifiedPeriod XSD position & BR-29 chronological check
+  if (settlement) {
+    const idxPeriod = settlement.children.findIndex((c) => c.local === 'BillingSpecifiedPeriod');
+    if (idxPeriod >= 0) {
+      const lastTaxIdx = settlement.children.reduce(
+        (acc, c, idx) => (c.local === 'ApplicableTradeTax' ? idx : acc),
+        -1
+      );
+      if (lastTaxIdx >= 0 && idxPeriod < lastTaxIdx) {
+        checks.push({
+          code: 'CII-XSD-SEQ',
+          layer: 'UN/CEFACT CII D16B XSD',
+          ok: false,
+          label: 'UN/CEFACT CII D16B XSD Sequence (ApplicableTradeTax Before BillingSpecifiedPeriod)',
+          detail: 'CII D16B XSD requires <ram:ApplicableTradeTax> to precede <ram:BillingSpecifiedPeriod> in ApplicableHeaderTradeSettlement',
+        });
+      }
+      const periodNode = settlement.children[idxPeriod];
+      const pStart = pathText(periodNode, 'StartDateTime', 'DateTimeString');
+      const pEnd = pathText(periodNode, 'EndDateTime', 'DateTimeString');
+      if (
+        (pStart && !isValidCiiDate102(pStart)) ||
+        (pEnd && !isValidCiiDate102(pEnd)) ||
+        (pStart && pEnd && pEnd < pStart)
+      ) {
+        checks.push({
+          code: 'BR-29',
+          layer: 'EN 16931',
+          ok: false,
+          label: 'Invoicing Period End Date >= Start Date (BG-14 / BR-29)',
+          detail: `Invalid BillingSpecifiedPeriod: Start="${pStart || ''}", End="${pEnd || ''}"`,
+        });
+      }
+    }
+  }
+
   // Document-level AllowanceCharge checks
   let docAllowSum = 0;
   let docChargeSum = 0;
@@ -1602,6 +1747,15 @@ export function validateCiiXmlRules(xml) {
     const amt = parseStrictDecimal(amtStr);
     const baseStr = childText(ac, 'BasisAmount');
     const pctStr = childText(ac, 'CalculationPercent');
+    if (!prof.isExtended && !prof.isBasic && !childText(ac, 'Reason') && !childText(ac, 'ReasonCode')) {
+      checks.push({
+        code: 'BR-33/38',
+        layer: 'EN 16931',
+        ok: false,
+        label: 'Document Allowance/Charge Reason or ReasonCode Required (BT-97/98/104/105)',
+        detail: `Document-level SpecifiedTradeAllowanceCharge (Indicator="${ind}") is missing both Reason and ReasonCode`,
+      });
+    }
     if ((ind !== 'true' && ind !== 'false') || !Number.isFinite(amt) || isNegativeZeroLiteral(amtStr)) {
       checks.push({
         code: 'BR-31/36',
@@ -1713,6 +1867,7 @@ export function validateCiiXmlRules(xml) {
   const lines = children(tx, 'IncludedSupplyChainTradeLineItem');
   const lineAmounts = [];
   const linePrices = [];
+  const ciiLineCats = new Set();
   let lineStructOk = lines.length > 0;
   let lineStructDetail = '';
 
@@ -1737,7 +1892,46 @@ export function validateCiiXmlRules(xml) {
     const lineSettle = child(lb, 'SpecifiedLineTradeSettlement');
     const leaStr = pathText(lineSettle, 'SpecifiedTradeSettlementLineMonetarySummation', 'LineTotalAmount');
     const lea = leaStr !== '' ? parseStrictDecimal(leaStr) : isSubLine ? 0 : NaN;
-    const lineTaxCat = pathText(lineSettle, 'ApplicableTradeTax', 'CategoryCode');
+    const lineTaxNode = child(lineSettle, 'ApplicableTradeTax');
+    const lineTaxCat = childText(lineTaxNode, 'CategoryCode');
+    const lineTaxPctStr = childText(lineTaxNode, 'RateApplicablePercent');
+    if (lineTaxCat) ciiLineCats.add(lineTaxCat);
+    if (!prof.isExtended && lineTaxCat === 'O' && lineTaxPctStr !== '') {
+      checks.push({
+        code: 'BR-O-05',
+        layer: 'EN 16931',
+        ok: false,
+        label: 'Category O Line Must Not Contain VAT Rate (BR-O-05)',
+        detail: `Line ${lid || i + 1}: Category O line must omit BT-152 RateApplicablePercent`,
+      });
+    }
+    const linePeriod = child(lineSettle, 'BillingSpecifiedPeriod');
+    if (linePeriod) {
+      const lpStart = pathText(linePeriod, 'StartDateTime', 'DateTimeString');
+      const lpEnd = pathText(linePeriod, 'EndDateTime', 'DateTimeString');
+      if ((lpStart && !isValidCiiDate102(lpStart)) || (lpEnd && !isValidCiiDate102(lpEnd)) || (lpStart && lpEnd && lpEnd < lpStart)) {
+        checks.push({
+          code: 'BR-30',
+          layer: 'EN 16931',
+          ok: false,
+          label: 'Line Invoicing Period End Date >= Start Date (BG-26 / BR-30)',
+          detail: `Line ${lid || i + 1}: Start="${lpStart}", End="${lpEnd}"`,
+        });
+      }
+    }
+    if (!prof.isExtended && !prof.isBasic) {
+      for (const lac of children(lineSettle, 'SpecifiedTradeAllowanceCharge')) {
+        if (!childText(lac, 'Reason') && !childText(lac, 'ReasonCode')) {
+          checks.push({
+            code: 'BR-42/44',
+            layer: 'EN 16931',
+            ok: false,
+            label: 'Line Allowance/Charge Reason or ReasonCode Required (BT-139/140/144/145)',
+            detail: `Line ${lid || i + 1}: SpecifiedTradeAllowanceCharge is missing both Reason and ReasonCode`,
+          });
+        }
+      }
+    }
 
     if (!isSubLine) {
       lineAmounts.push(Number.isFinite(lea) ? lea : 0);
@@ -1837,8 +2031,10 @@ export function validateCiiXmlRules(xml) {
     evaluateTaxBreakdowns({
       checks,
       taxEntries,
+      lineCats: ciiLineCats,
       sellerHasTaxId,
       sellerVat: seller.vatId,
+      sellerRepVat: taxRep.vatId,
       buyerVat: buyer.vatId,
       buyerHasLegalOrVat: Boolean(buyer.vatId || buyer.legalOrgId || buyer.partyIds.length > 0),
       isXRechnung: prof.isXRechnung,
