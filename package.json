@@ -1,6 +1,6 @@
-﻿{
+{
   "name": "stripe-zugferd-xrechnung-validator",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Zero-dependency German 2027 E-Rechnung (ZUGFeRD 2.3.2 PDF/A-3b & XRechnung 3.0.2) <15ms O(N) validator CLI, MCP server, Agent Skill & official veraPDF/KoSIT test vectors for Stripe, Shopify & SaaS",
   "license": "MIT",
   "type": "module",

@@ -3,7 +3,7 @@
   "name": "com.fakturakit/stripe-zugferd-xrechnung-erechnung",
   "title": "FakturaKit German E-Rechnung (ZUGFeRD & XRechnung)",
   "description": "German 2027 E-Rechnung (ZUGFeRD 2.3 PDF/A-3b, XRechnung 3.0, VIES, GoBD) validator & generator.",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "repository": {
     "url": "https://github.com/zsqo/stripe-zugferd-xrechnung-validator",
     "source": "github"
@@ -13,7 +13,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "fakturakit",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "transport": {
         "type": "stdio"
       },
