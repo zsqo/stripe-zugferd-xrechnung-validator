@@ -1049,9 +1049,20 @@ function validateUblTree(parsed, rootKind = 'UBL_INVOICE') {
   const taxTotal = selectedTax.amount;
   const allTaxCurrenciesPresent =
     parsedTaxBlocks.every((t) => Boolean(t.currencyAttr) && Number.isFinite(t.amount) && hasAtMostTwoDecimals(t.rawAmount));
+  const peppolR053Ok = prof.isXRechnung3
+    ? parsedTaxBlocks.filter((t) => t.hasSubtotal).length === 1
+    : parsedTaxBlocks.filter((t) => t.hasSubtotal).length <= 1;
+  const peppolR054Ok =
+    !prof.isXRechnung3 ||
+    (!taxCurrency
+      ? parsedTaxBlocks.filter((t) => !t.hasSubtotal).length === 0
+      : parsedTaxBlocks.filter((t) => !t.hasSubtotal).length === 1 &&
+        parsedTaxBlocks.filter((t) => !t.hasSubtotal && t.currencyAttr === taxCurrency).length === 1);
   const taxCountOk =
-    !prof.isXRechnung ||
-    (parsedTaxBlocks.filter((t) => t.currencyAttr === currency).length <= 1 &&
+    peppolR053Ok &&
+    peppolR054Ok &&
+    parsedTaxBlocks.filter((t) => t.currencyAttr === currency).length <= 1 &&
+    (!prof.isXRechnung ||
       parsedTaxBlocks.filter((t) => t.currencyAttr !== currency).length === (taxCurrency ? 1 : 0));
 
   const lineTag = isCreditNote ? 'CreditNoteLine' : 'InvoiceLine';
@@ -1397,6 +1408,19 @@ export function validateCiiXmlRules(xml) {
 
   const currency = childText(settlement, 'InvoiceCurrencyCode');
   const taxCurrency = childText(settlement, 'TaxCurrencyCode');
+  if (settlement && currency && taxCurrency) {
+    const idxInvCur = settlement.children.findIndex((c) => c.local === 'InvoiceCurrencyCode');
+    const idxTaxCur = settlement.children.findIndex((c) => c.local === 'TaxCurrencyCode');
+    if (idxInvCur >= 0 && idxTaxCur > idxInvCur) {
+      checks.push({
+        code: 'CII-XSD-SEQ',
+        layer: 'UN/CEFACT CII D16B XSD',
+        ok: false,
+        label: 'UN/CEFACT CII D16B XSD Sequence (TaxCurrencyCode Before InvoiceCurrencyCode)',
+        detail: 'CII D16B XSD requires <ram:TaxCurrencyCode> to precede <ram:InvoiceCurrencyCode> in ApplicableHeaderTradeSettlement',
+      });
+    }
+  }
   if (!/^[A-Z]{3}$/.test(currency) || (taxCurrency && !/^[A-Z]{3}$/.test(taxCurrency))) {
     checks.push({
       code: 'BR-05',
@@ -1635,6 +1659,24 @@ export function validateCiiXmlRules(xml) {
     !isNegativeZeroLiteral(allowTotalStr) &&
     !isNegativeZeroLiteral(chargeTotalStr);
 
+  if (mon) {
+    const idxGrand = mon.children.findIndex((c) => c.local === 'GrandTotalAmount');
+    const idxPrepaid = mon.children.findIndex((c) => c.local === 'TotalPrepaidAmount');
+    const idxRounding = mon.children.findIndex((c) => c.local === 'RoundingAmount');
+    if (
+      (idxGrand >= 0 && idxRounding > idxGrand) ||
+      (idxPrepaid >= 0 && idxRounding > idxPrepaid)
+    ) {
+      checks.push({
+        code: 'CII-XSD-SEQ',
+        layer: 'UN/CEFACT CII D16B XSD',
+        ok: false,
+        label: 'UN/CEFACT CII D16B XSD Sequence (RoundingAmount Before GrandTotalAmount)',
+        detail: 'CII D16B XSD requires <ram:RoundingAmount> to precede <ram:GrandTotalAmount> in SpecifiedTradeSettlementHeaderMonetarySummation',
+      });
+    }
+  }
+
   const ciiTaxNodes = children(mon, 'TaxTotalAmount');
   const ciiTaxEntries = ciiTaxNodes.map((tn) => ({
     currencyAttr: tn.attrs.currencyID || '',
@@ -1661,9 +1703,11 @@ export function validateCiiXmlRules(xml) {
       hasAtMostTwoDecimals(e.rawAmount)
   );
   const taxCountOk =
-    !prof.isXRechnung ||
-    (ciiTaxEntries.filter((e) => e.currencyAttr === currency).length <= 1 &&
-      ciiTaxEntries.filter((e) => e.currencyAttr !== currency).length === (taxCurrency ? 1 : 0));
+    ciiTaxEntries.filter((e) => e.currencyAttr === currency).length <= 1 &&
+    (!taxCurrency
+      ? ciiTaxEntries.filter((e) => e.currencyAttr && e.currencyAttr !== currency).length === 0
+      : ciiTaxEntries.filter((e) => e.currencyAttr === taxCurrency).length === 1 &&
+        ciiTaxEntries.length <= 2);
   const bt53Ok = !taxCurrency || ciiTaxEntries.some((e) => e.currencyAttr === taxCurrency);
 
   const lines = children(tx, 'IncludedSupplyChainTradeLineItem');
