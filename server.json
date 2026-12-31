@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
-  "name": "io.github.zsqo/fakturakit",
+  "name": "com.fakturakit/stripe-zugferd-xrechnung-erechnung",
   "title": "FakturaKit German E-Rechnung (ZUGFeRD & XRechnung)",
   "description": "German 2027 E-Rechnung (ZUGFeRD 2.3 PDF/A-3b, XRechnung 3.0, VIES, GoBD) validator & generator.",
   "version": "1.0.3",
