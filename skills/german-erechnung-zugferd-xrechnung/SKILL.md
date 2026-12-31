@@ -2,7 +2,7 @@
 name: german-erechnung-zugferd-xrechnung
 description: "Validate, inspect, and generate German B2B E-Rechnung files (ZUGFeRD 2.3.2 ISO 19005-3 PDF/A-3b and KoSIT XRechnung 3.0.2 in UN/CEFACT CII & OASIS UBL 2.1), verify BT-10 Leitweg-IDs and EU VIES 0% Reverse Charge (Category AE), handle GoBD TypeCode 381+380 VAT amendments, and map Stripe, Shopify, WooCommerce, Chargebee, or Paddle/MoR billing flows for Germany's 2027 § 14 UStG mandate."
 metadata:
-  version: "1.0.2"
+  version: "1.0.4"
 ---
 
 # German B2B E-Rechnung (ZUGFeRD 2.3.2 & XRechnung 3.0.2) Compliance Skill
