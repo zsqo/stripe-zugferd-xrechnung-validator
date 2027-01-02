@@ -1,6 +1,6 @@
 # Stripe, Shopify & SaaS ZUGFeRD 2.3.2 (PDF/A-3b) & XRechnung 3.0.2 Validator, CLI, Agent Skill & MCP Server (Germany 2027 Mandate)
 
-[![npm version](https://img.shields.io/npm/v/fakturakit)](https://www.npmjs.com/package/fakturakit) [![Validate E-Rechnung Fixtures & GitHub Action](https://github.com/zsqo/stripe-zugferd-xrechnung-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/zsqo/stripe-zugferd-xrechnung-validator/actions/workflows/ci.yml) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/zsqo/stripe-zugferd-xrechnung-validator) [![zsqo/stripe-zugferd-xrechnung-validator MCP server](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator/badges/score.svg)](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator)
+[![npm version](https://img.shields.io/npm/v/fakturakit)](https://www.npmjs.com/package/fakturakit) [![WinGet Package](https://img.shields.io/winget/v/FakturaKit.FakturaKit?label=winget)](https://github.com/microsoft/winget-pkgs/tree/master/manifests/f/FakturaKit/FakturaKit) [![Validate E-Rechnung Fixtures & GitHub Action](https://github.com/zsqo/stripe-zugferd-xrechnung-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/zsqo/stripe-zugferd-xrechnung-validator/actions/workflows/ci.yml) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/zsqo/stripe-zugferd-xrechnung-validator) [![zsqo/stripe-zugferd-xrechnung-validator MCP server](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator/badges/score.svg)](https://glama.ai/mcp/servers/zsqo/stripe-zugferd-xrechnung-validator)
 
 **FakturaKit (`fakturakit`)** is a zero-JVM, `<15 ms` German B2B electronic invoice validator, XRechnung XML reader (**UN/CEFACT CII D16B & OASIS UBL 2.1**), `BT-10 Leitweg-ID` & live **EU VIES** checker, **Model Context Protocol (`MCP`) server**, **Agent Skill (`SKILL.md`)**, and **0-error `veraPDF` + federal `KoSIT 1.6.3` reference test suite** for Germany's **January 1, 2027 *Wachstumschancengesetz* (`§ 14 UStG`) mandatory structured e-invoice mandate**.
 
@@ -8,6 +8,7 @@
 - **🇩🇪 Deutsche Startseite & Kostenloser 15ms E-Rechnung-Validator (DE):** https://fakturakit.com/de/?ref=github_de
 - **Zero-OAuth Stripe `invoice.paid` Live Cloud Sandbox (0 EUR · No Email Required):** https://fakturakit.com/dashboard/?demo=1&ref=github_dash
 - **100% Air-Gapped Offline Desktop Studio + CLI + MCP Pro (Free XML/PDF Reader · Perpetual `FK27` Key):**
+  - **Windows 10/11 via Official Microsoft WinGet:** `winget install --id FakturaKit.FakturaKit -e`
   - **Windows Installer (Certum Authenticode-signed `.exe`):** https://fakturakit.com/api/download/offline-desktop?format=exe&ref=github_exe
   - **Portable Win / macOS / Linux / Docker (`2.7 MB .zip`):** https://fakturakit.com/api/download/offline-desktop?format=zip&ref=github_zip
   - **SHA-256 Checksums & Certum CA Thumbprint:** https://fakturakit.com/downloads/SHA256SUMS.txt
@@ -96,6 +97,13 @@ npx skills add zsqo/stripe-zugferd-xrechnung-validator
       ./fixtures/*.xml
 ```
 
+### E. Windows 10/11 Offline Desktop Studio (Official Microsoft `winget`, 100% Air-Gapped)
+
+```powershell
+# Certum Authenticode-signed per-user Windows 10/11 app (zero admin rights, 127.0.0.1 loopback, free XRechnung XML & ZUGFeRD PDF reader)
+winget install --id FakturaKit.FakturaKit -e
+```
+
 ---
 
 ## 2. Billing & E-Commerce Stack Compatibility Matrix
@@ -122,7 +130,7 @@ npx skills add zsqo/stripe-zugferd-xrechnung-validator
 | **Starter 10-Pass (No Subscription)** | **9.90 EUR once** | 10 live Stripe/cloud invoices + GoBD `381+380` credit notes & DATEV CSV (never expires · 100% credited toward Pro): [Get 10-Pass](https://fakturakit.com/?ref=github_starter#pricing) |
 | **Stripe Cloud Growth** | **19 EUR / mo** *(9.50 EUR 1st mo through 2027-01-18)* | Automated 24/7 Stripe `invoice.paid` webhook (up to 500/mo), hosted Buyer EU VIES GoBD `381+380` portal & DATEV CSV |
 | **Stripe Cloud Scale** | **49 EUR / mo** | Up to 5,000 invoices/mo, B2G `Leitweg-ID`, 1-click Accountant DATEV EXTF & GoBD SHA-256 `.ZIP` |
-| **Offline Desktop + CLI + MCP Pro** | **89 EUR once** *(49 EUR launch offer through 2027-01-18)* | Perpetual `FK27` ECDSA P-256 key (2 seats, `0 bytes` cloud upload) unlocking signed Windows `.exe` / macOS / Docker Desktop Studio + `npx fakturakit generate` & `storno`: [Offline Studio](https://fakturakit.com/offline-zugferd-generator-windows-mac/?ref=github_pro) |
+| **Offline Desktop + CLI + MCP Pro** | **89 EUR once** *(49 EUR launch offer through 2027-01-18)* | Perpetual `FK27` ECDSA P-256 key (2 seats, `0 bytes` cloud upload) unlocking signed Windows `.exe` (`winget install --id FakturaKit.FakturaKit -e`) / macOS / Docker Desktop Studio + `npx fakturakit generate` & `storno`: [Offline Studio](https://fakturakit.com/offline-zugferd-generator-windows-mac/?ref=github_pro) |
 
 ---
 
@@ -132,7 +140,7 @@ Ab dem **01.01.2027** endet die allgemeine PDF-Übergangsfrist für B2B-Rechnung
 
 - **[Deutsche Startseite & Kostenloser 15-ms-Validator](https://fakturakit.com/de/?ref=github_de)** — ZUGFeRD 2.3.2 (`ISO 19005-3 PDF/A-3b`) und XRechnung 3.0.2 (CII & OASIS UBL 2.1) ohne Anmeldung und mit 0 Bytes Speicherung prüfen.
 - **[XRechnung (.xml) kostenlos offline öffnen & drucken](https://fakturakit.com/xrechnung-xml-oeffnen-reader/?ref=github_de)** — Visueller Sichtbeleg-Reader lokal im Browser, auf `127.0.0.1` oder im Terminal (dauerhaft 0 EUR).
-- **[CSV aus Excel, ERP, WooCommerce & Shopify lokal in ZUGFeRD 2.3 wandeln](https://fakturakit.com/csv-in-zugferd-konvertieren-offline/?ref=github_de)** — Ohne Cloud-Upload unter Windows (`.exe`), macOS & Docker (Starter 10er-Pass **9,90 EUR** ohne Abo; Offline Desktop + CLI + MCP Pro **49 EUR Start-Angebot** bis 18.01.2027 statt 89 EUR netto zzgl. USt.).
+- **[CSV aus Excel, ERP, WooCommerce & Shopify lokal in ZUGFeRD 2.3 wandeln](https://fakturakit.com/csv-in-zugferd-konvertieren-offline/?ref=github_de)** — Ohne Cloud-Upload unter Windows (`winget install --id FakturaKit.FakturaKit -e` oder `.exe`), macOS & Docker (Starter 10er-Pass **9,90 EUR** ohne Abo; Offline Desktop + CLI + MCP Pro **49 EUR Start-Angebot** bis 18.01.2027 statt 89 EUR netto zzgl. USt.).
 - **[ZUGFeRD MINIMUM & BASIC WL Fehler beheben](https://fakturakit.com/zugferd-minimum-basic-wl-fehler-en16931/?ref=github_de)** · **[GoBD-Stornorechnung (381 + 380)](https://fakturakit.com/gobd-stornorechnung-ust-idnr-korrektur/?ref=github_de)** · **[DATEV Buchungsstapel Export](https://fakturakit.com/datev-buchungsstapel-e-rechnung-zugferd/?ref=github_de)**.
 
 ---
